@@ -6,7 +6,7 @@
  */
 
 import { ai } from '@/ai/genkit';
-import { z } from 'genkit';
+import { z } from 'zod';
 
 const RecommendCoursesInputSchema = z.object({
   studentId: z.string().describe('The ID of the student.'),
@@ -43,6 +43,7 @@ export async function recommendCourses(
 
 const prompt = ai.definePrompt({
   name: 'recommendCoursesPrompt',
+  model: 'googleai/gemini-1.5-flash',
   input: { schema: RecommendCoursesInputSchema },
   output: { schema: RecommendCoursesOutputSchema },
   prompt: `
