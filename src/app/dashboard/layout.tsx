@@ -42,23 +42,6 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
     }
   }, [user, loading, router]);
 
-  const handleLogout = async () => {
-    try {
-      await signOut(auth);
-      toast({
-        title: t('dashboard.logoutToastTitle'),
-        description: t('dashboard.logoutToastDescription'),
-      });
-      router.push('/login');
-    } catch {
-      toast({
-        variant: 'destructive',
-        title: t('dashboard.logoutErrorToastTitle'),
-        description: t('dashboard.logoutErrorToastDescription'),
-      });
-    }
-  };
-
   if (loading) {
     return (
       <div className="flex min-h-screen">
@@ -86,12 +69,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
                 </div>
             </header>
             <main className="flex-1 p-4 md:p-6 lg:p-8">
-              <Skeleton className="h-24 w-full" />
-              <div className="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                <Skeleton className="h-80 w-full" />
-                <Skeleton className="h-80 w-full" />
-                <Skeleton className="h-80 w-full" />
-              </div>
+              {children}
             </main>
         </div>
       </div>

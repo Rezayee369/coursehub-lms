@@ -14,9 +14,17 @@ export default function DashboardPage() {
   const router = useRouter();
   const { t } = useTranslation();
 
-  // The loading and auth check is now handled by the layout
   if (loading) {
-    return null; // The layout already shows a skeleton
+    return (
+      <div className="space-y-6">
+        <Skeleton className="h-8 w-48" />
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          {[...Array(3)].map((_, i) => (
+            <Skeleton key={i} className="h-80 w-full rounded-lg" />
+          ))}
+        </div>
+      </div>
+    );
   }
 
   if (!profile) {
