@@ -28,8 +28,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={cn(ptSans.variable, vazirmatn.variable)}>
-      <body>
+    <html lang="en" className={cn(ptSans.variable, vazirmatn.variable)} suppressHydrationWarning>
+      <body className='min-h-screen bg-background font-sans antialiased'>
         <GlobalProvider>
             {children}
             <Toaster />
