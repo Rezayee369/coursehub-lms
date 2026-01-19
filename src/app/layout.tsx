@@ -1,11 +1,9 @@
 import type { Metadata } from 'next';
 import { PT_Sans, Vazirmatn } from 'next/font/google';
 import './globals.css';
-import { AuthProvider } from '@/providers/auth-provider';
 import { Toaster } from '@/components/ui/toaster';
 import { cn } from '@/lib/utils';
-import { ThemeProvider } from '@/providers/theme-provider';
-import { LanguageProvider } from '@/providers/language-provider';
+import { GlobalProvider } from '@/providers/global-provider';
 
 const ptSans = PT_Sans({
   subsets: ['latin'],
@@ -37,21 +35,11 @@ export default function RootLayout({
           ptSans.variable,
           vazirmatn.variable
         )}
-        suppressHydrationWarning
       >
-        <ThemeProvider
-          attribute="class"
-          defaultTheme="system"
-          enableSystem
-          disableTransitionOnChange
-        >
-          <LanguageProvider>
-            <AuthProvider>
-              {children}
-              <Toaster />
-            </AuthProvider>
-          </LanguageProvider>
-        </ThemeProvider>
+        <GlobalProvider>
+            {children}
+            <Toaster />
+        </GlobalProvider>
       </body>
     </html>
   );
