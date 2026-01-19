@@ -25,6 +25,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import type { Course } from '@/lib/types';
 import { Progress } from './ui/progress';
+import { Label } from '@/components/ui/label';
 
 const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
 const ACCEPTED_FILE_TYPES = ["application/pdf", "video/mp4"];
