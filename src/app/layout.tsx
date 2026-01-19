@@ -28,7 +28,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={cn(ptSans.variable, vazirmatn.variable)} suppressHydrationWarning>
+    <html lang="en" className={cn(ptSans.variable, vazirmatn.variable)}>
       <body>
         <GlobalProvider>
             {children}
