@@ -8,7 +8,7 @@ import type { Course } from '@/lib/types';
 import CourseCard from './course-card';
 import CreateCourseDialog from './create-course-dialog';
 import { Button } from './ui/button';
-import { PlusCircle } from 'lucide-react';
+import { PlusCircle, BookHeart } from 'lucide-react';
 import { Skeleton } from './ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
@@ -38,6 +38,11 @@ export default function InstructorDashboard() {
       setCourses(coursesList);
     } catch (error) {
       console.error('Error fetching courses:', error);
+      toast({
+        variant: 'destructive',
+        title: 'Error',
+        description: 'Could not fetch your courses.',
+      });
     } finally {
       setLoading(false);
     }
@@ -47,6 +52,7 @@ export default function InstructorDashboard() {
     if (user) {
       fetchCourses();
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user]);
 
   const handleCreateCourse = async (data: { title: string; description: string }) => {
@@ -76,6 +82,7 @@ export default function InstructorDashboard() {
         description: 'Your new course has been successfully created.',
       });
       await fetchCourses();
+      setIsDialogOpen(false);
     } catch (error: any) {
       toast({
         variant: 'destructive',
@@ -86,12 +93,17 @@ export default function InstructorDashboard() {
   };
   
   return (
-    <div className="container mx-auto p-4">
-      <div className="flex justify-between items-center mb-6">
-        <h1 className="text-3xl font-bold tracking-tight">My Courses</h1>
-          <Button onClick={() => setIsDialogOpen(true)}>
-            <PlusCircle className="mr-2 h-4 w-4" /> Create New Course
-          </Button>
+    <div className="space-y-8">
+      <div className="flex justify-between items-center">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">My Courses</h1>
+          <p className="text-muted-foreground mt-1">
+            Create, manage, and publish your courses here.
+          </p>
+        </div>
+        <Button onClick={() => setIsDialogOpen(true)}>
+          <PlusCircle className="mr-2 h-4 w-4" /> Create New Course
+        </Button>
       </div>
 
       <CreateCourseDialog
@@ -103,7 +115,7 @@ export default function InstructorDashboard() {
       {loading ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
           {[...Array(3)].map((_, i) => (
-            <Skeleton key={i} className="h-80 w-full" />
+            <Skeleton key={i} className="h-80 w-full rounded-lg" />
           ))}
         </div>
       ) : courses.length > 0 ? (
@@ -113,10 +125,11 @@ export default function InstructorDashboard() {
           ))}
         </div>
       ) : (
-        <div className="text-center py-16 bg-card rounded-lg border border-dashed">
-          <h3 className="text-xl font-semibold">You haven&apos;t created any courses yet.</h3>
-          <p className="text-muted-foreground mt-2">
-            Click the button above to get started and create your first course.
+        <div className="flex flex-col items-center justify-center text-center py-16 bg-card/50 rounded-lg border-2 border-dashed">
+            <BookHeart className="w-16 h-16 text-primary mb-4" />
+          <h3 className="text-2xl font-semibold tracking-tight">Your canvas is empty</h3>
+          <p className="text-muted-foreground mt-2 max-w-sm">
+            It looks like you haven&apos;t created any courses yet. Click the button above to get started and share your knowledge.
           </p>
         </div>
       )}

@@ -9,6 +9,7 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { User, ImageOff } from 'lucide-react';
+import { Badge } from './ui/badge';
 
 interface CourseCardProps {
   course: Course;
@@ -16,8 +17,8 @@ interface CourseCardProps {
 
 export default function CourseCard({ course }: CourseCardProps) {
   return (
-    <Card className="flex flex-col overflow-hidden h-full transition-all duration-300 hover:shadow-lg hover:-translate-y-1">
-      <div className="relative w-full h-48 bg-muted">
+    <Card className="flex flex-col overflow-hidden h-full transform-gpu transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl hover:shadow-primary/20">
+      <div className="relative w-full h-48 bg-muted/50">
         {course.imageUrl ? (
           <Image
             src={course.imageUrl}
@@ -33,10 +34,12 @@ export default function CourseCard({ course }: CourseCardProps) {
         )}
       </div>
       <CardHeader>
-        <CardTitle className="line-clamp-2">{course.title}</CardTitle>
+        <CardTitle className="line-clamp-2 text-xl">{course.title}</CardTitle>
         <CardDescription className="line-clamp-3 h-[60px]">{course.description}</CardDescription>
       </CardHeader>
-      <CardContent className="flex-grow"></CardContent>
+      <CardContent className="flex-grow">
+         <Badge variant="secondary">{course.imageHint || "General"}</Badge>
+      </CardContent>
       <CardFooter>
         <div className="flex items-center text-sm text-muted-foreground">
           <User className="mr-2 h-4 w-4" />

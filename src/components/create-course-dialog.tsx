@@ -1,59 +1,171 @@
-"use client";
+'use client';
 
-import { useState } from "react";
-import type { Course } from "@/lib/types";
-import CourseCard from "./course-card";
-import CreateCourseDialog from "./create-course-dialog";
-import { Button } from "./ui/button";
-import { PlusCircle } from "lucide-react";
-import { Skeleton } from "./ui/skeleton";
+import { useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import * as z from 'zod';
+import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { useToast } from '@/hooks/use-toast';
+import { Loader2, Sparkles } from 'lucide-react';
+import { generateCourseDescription } from '@/ai/flows/generate-course-description';
 
-interface InstructorDashboardProps {
-  courses?: Course[]; // ⬅️ مهم
-  onCreateCourse: (data: {
-    title: string;
-    description: string;
-  }) => Promise<void>;
+const formSchema = z.object({
+  title: z.string().min(5, 'Title must be at least 5 characters long.'),
+  description: z.string().min(20, 'Description must be at least 20 characters long.'),
+});
+
+type FormData = z.infer<typeof formSchema>;
+
+interface CreateCourseDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onCreate: (data: FormData) => Promise<void>;
 }
 
-export default function InstructorDashboard({
-  courses = [], // ⬅️ FIX اصلی اینجاست
-  onCreateCourse,
-}: InstructorDashboardProps) {
-  const [open, setOpen] = useState(false);
+export default function CreateCourseDialog({
+  open,
+  onOpenChange,
+  onCreate,
+}: CreateCourseDialogProps) {
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isGenerating, setIsGenerating] = useState(false);
+  const { toast } = useToast();
+
+  const form = useForm<FormData>({
+    resolver: zodResolver(formSchema),
+    defaultValues: {
+      title: '',
+      description: '',
+    },
+  });
+
+  const handleGenerateDescription = async () => {
+    const title = form.getValues('title');
+    if (!title) {
+      form.setError('title', {
+        type: 'manual',
+        message: 'Please enter a title first to generate a description.',
+      });
+      return;
+    }
+    setIsGenerating(true);
+    try {
+      const result = await generateCourseDescription({ prompt: title });
+      form.setValue('description', result.description, { shouldValidate: true });
+    } catch (error) {
+      toast({
+        variant: 'destructive',
+        title: 'AI Generation Failed',
+        description: 'Could not generate a description. Please try again.',
+      });
+    } finally {
+      setIsGenerating(false);
+    }
+  };
+
+  async function onSubmit(values: FormData) {
+    setIsSubmitting(true);
+    try {
+      await onCreate(values);
+      form.reset();
+    } catch (error) {
+      // Toast is handled in the parent component
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <h2 className="text-2xl font-semibold">My Courses</h2>
-        <Button onClick={() => setOpen(true)}>
-          <PlusCircle className="mr-2 h-4 w-4" />
-          New Course
-        </Button>
-      </div>
-
-      {/* Courses List */}
-      {courses.length === 0 ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {[1, 2, 3].map((i) => (
-            <Skeleton key={i} className="h-32 w-full rounded-lg" />
-          ))}
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {courses.map((course) => (
-            <CourseCard key={course.id} course={course} />
-          ))}
-        </div>
-      )}
-
-      {/* Create Course Dialog */}
-      <CreateCourseDialog
-        open={open}
-        onOpenChange={setOpen}
-        onCreate={onCreateCourse}
-      />
-    </div>
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-[480px]">
+        <DialogHeader>
+          <DialogTitle className="text-2xl">Create a New Course</DialogTitle>
+          <DialogDescription>
+            Fill out the details below to create your new course. You can use our AI to help you write a great description.
+          </DialogDescription>
+        </DialogHeader>
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+            <FormField
+              control={form.control}
+              name="title"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Course Title</FormLabel>
+                  <FormControl>
+                    <Input placeholder="e.g., Introduction to Web Development" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <FormLabel htmlFor="description">Course Description</FormLabel>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={handleGenerateDescription}
+                  disabled={isGenerating}
+                  className="text-primary hover:text-primary"
+                >
+                  {isGenerating ? (
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  ) : (
+                    <Sparkles className="mr-2 h-4 w-4" />
+                  )}
+                  Generate with AI
+                </Button>
+              </div>
+              <FormField
+                control={form.control}
+                name="description"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormControl>
+                      <Textarea
+                        id="description"
+                        placeholder="Describe your course in a few sentences..."
+                        className="min-h-[120px]"
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+                Cancel
+              </Button>
+              <Button type="submit" disabled={isSubmitting}>
+                {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Create Course
+              </Button>
+            </DialogFooter>
+          </form>
+        </Form>
+      </DialogContent>
+    </Dialog>
   );
 }

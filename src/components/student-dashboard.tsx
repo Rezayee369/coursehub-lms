@@ -7,13 +7,17 @@ import type { Course } from '@/lib/types';
 import CourseCard from './course-card';
 import { Skeleton } from './ui/skeleton';
 import RecommendedCourses from './recommended-courses';
+import { useAuth } from '@/hooks/use-auth';
+import { BookMarked } from 'lucide-react';
 
 export default function StudentDashboard() {
+  const { profile } = useAuth();
   const [courses, setCourses] = useState<Course[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const fetchCourses = async () => {
+      setLoading(true);
       try {
         const coursesCollection = collection(db, 'courses');
         const q = query(coursesCollection, orderBy('createdAt', 'desc'));
@@ -34,31 +38,41 @@ export default function StudentDashboard() {
   }, []);
 
   return (
-    <div className="container mx-auto p-4">
+    <div className="space-y-8">
+      <div className="p-8 rounded-xl bg-gradient-to-br from-primary/20 via-primary/10 to-transparent border border-primary/20">
+          <h1 className="text-3xl font-bold tracking-tight">Welcome back, {profile?.email.split('@')[0] || 'Student'}!</h1>
+          <p className="text-muted-foreground mt-2">
+            Ready to dive in? Here are some recommendations just for you.
+          </p>
+      </div>
+
       <RecommendedCourses />
       
-      <h2 className="text-3xl font-bold tracking-tight mt-12 mb-6">All Courses</h2>
-      
-      {loading ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {[...Array(3)].map((_, i) => (
-            <Skeleton key={i} className="h-80 w-full" />
-          ))}
-        </div>
-      ) : courses.length > 0 ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {courses.map(course => (
-            <CourseCard key={course.id} course={course} />
-          ))}
-        </div>
-      ) : (
-        <div className="text-center py-16 bg-card rounded-lg border border-dashed">
-          <h3 className="text-xl font-semibold">No Courses Available</h3>
-          <p className="text-muted-foreground mt-2">
-            It looks like there are no courses here yet. Please check back later.
-          </p>
-        </div>
-      )}
+      <div>
+        <h2 className="text-3xl font-bold tracking-tight mb-6">All Courses</h2>
+        
+        {loading ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {[...Array(6)].map((_, i) => (
+              <Skeleton key={i} className="h-80 w-full rounded-lg" />
+            ))}
+          </div>
+        ) : courses.length > 0 ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {courses.map(course => (
+              <CourseCard key={course.id} course={course} />
+            ))}
+          </div>
+        ) : (
+          <div className="flex flex-col items-center justify-center text-center py-16 bg-card/50 rounded-lg border-2 border-dashed">
+            <BookMarked className="w-16 h-16 text-primary mb-4" />
+            <h3 className="text-2xl font-semibold tracking-tight">No Courses Available</h3>
+            <p className="text-muted-foreground mt-2 max-w-sm">
+              It looks like there are no courses here yet. Please check back later, or ask an instructor to create one!
+            </p>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

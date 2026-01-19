@@ -93,13 +93,15 @@ export default function SignupPage() {
   }
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center p-4">
+    <main className="flex min-h-screen flex-col items-center justify-center p-4 bg-gradient-to-br from-background to-primary/10">
       <div className="flex flex-col items-center justify-center mb-8 text-center">
-         <BookOpenCheck className="w-16 h-16 text-primary mb-4" />
+         <Link href="/" className="flex items-center gap-2 font-bold text-xl mb-4">
+            <BookOpenCheck className="h-10 w-10 text-primary" />
+         </Link>
         <h1 className="text-4xl font-bold tracking-tight">Create an Account</h1>
         <p className="text-muted-foreground mt-2">Join CourseHub today to start learning or teaching</p>
       </div>
-      <Card className="w-full max-w-sm">
+      <Card className="w-full max-w-sm border-0 bg-card/80 backdrop-blur-sm">
         <CardHeader>
           <CardTitle className="text-2xl">Sign Up</CardTitle>
           <CardDescription>
@@ -116,7 +118,7 @@ export default function SignupPage() {
                   <FormItem>
                     <FormLabel>Email</FormLabel>
                     <FormControl>
-                      <Input placeholder="name@example.com" {...field} />
+                      <Input placeholder="name@example.com" {...field} disabled={isLoading} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -129,7 +131,7 @@ export default function SignupPage() {
                   <FormItem>
                     <FormLabel>Password</FormLabel>
                     <FormControl>
-                      <Input type="password" placeholder="••••••••" {...field} />
+                      <Input type="password" placeholder="••••••••" {...field} disabled={isLoading} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -142,7 +144,7 @@ export default function SignupPage() {
                   <FormItem>
                     <FormLabel>Confirm Password</FormLabel>
                     <FormControl>
-                      <Input type="password" placeholder="••••••••" {...field} />
+                      <Input type="password" placeholder="••••••••" {...field} disabled={isLoading} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -158,7 +160,8 @@ export default function SignupPage() {
                       <RadioGroup
                         onValueChange={field.onChange}
                         defaultValue={field.value}
-                        className="flex flex-col space-y-1"
+                        className="flex space-x-4"
+                        disabled={isLoading}
                       >
                         <FormItem className="flex items-center space-x-3 space-y-0">
                           <FormControl>
@@ -186,7 +189,7 @@ export default function SignupPage() {
           </Form>
           <div className="mt-4 text-center text-sm">
             Already have an account?{' '}
-            <Link href="/login" className="underline text-primary">
+            <Link href="/login" className="underline text-primary font-medium hover:text-primary/90">
               Sign in
             </Link>
           </div>
