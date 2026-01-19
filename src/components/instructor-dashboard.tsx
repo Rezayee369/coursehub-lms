@@ -77,7 +77,7 @@ export default function InstructorDashboard() {
     });
   };
 
-  const handleCreateCourse = async (data: { title: string; description: string; coverImage: File; learningFile: File; }) => {
+  const handleCreateCourse = async (data: { title: string; description: string; coverImage: File; }) => {
     if (!user || !profile) {
       toast({
         variant: 'destructive',
@@ -94,11 +94,7 @@ export default function InstructorDashboard() {
       const courseId = courseDocRef.id;
 
       const coverImagePath = `courses/${courseId}/cover-${data.coverImage.name}`;
-      const learningFilePath = `courses/${courseId}/content-${data.learningFile.name}`;
-
       const coverImageUrl = await uploadFile(data.coverImage, coverImagePath);
-      setUploadProgress(50); // half-way after first upload
-      const learningFileUrl = await uploadFile(data.learningFile, learningFilePath);
       setUploadProgress(100);
 
       await setDoc(courseDocRef, {
@@ -108,7 +104,6 @@ export default function InstructorDashboard() {
         instructorName: profile.email,
         createdAt: serverTimestamp(),
         coverImageUrl,
-        learningFileUrl,
       });
 
       toast({

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -28,7 +28,6 @@ import { Progress } from './ui/progress';
 import { Label } from '@/components/ui/label';
 
 const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
-const ACCEPTED_FILE_TYPES = ["application/pdf", "video/mp4"];
 
 const formSchema = z.object({
   title: z.string().min(5, 'عنوان باید حداقل 5 کاراکتر باشد.'),
@@ -39,13 +38,6 @@ const formSchema = z.object({
     .refine(
       (file) => !file || ACCEPTED_IMAGE_TYPES.includes(file.type),
       ".jpg, .jpeg, .png and .webp files are accepted."
-    ),
-  learningFile: z
-    .instanceof(File)
-    .optional()
-    .refine(
-      (file) => !file || ACCEPTED_FILE_TYPES.includes(file.type),
-      ".pdf and .mp4 files are accepted."
     ),
 });
 
@@ -96,7 +88,6 @@ export default function EditCourseDialog({
     if (values.title !== course.title) changedValues.title = values.title;
     if (values.description !== course.description) changedValues.description = values.description;
     if (values.coverImage) changedValues.coverImage = values.coverImage;
-    if (values.learningFile) changedValues.learningFile = values.learningFile;
 
     if(Object.keys(changedValues).length > 0) {
       await onUpdate(changedValues);
@@ -155,19 +146,6 @@ export default function EditCourseDialog({
                     <FormLabel>تصویر کاور جدید (اختیاری)</FormLabel>
                     <FormControl>
                       <Input type="file" accept="image/*" onChange={(e) => handleFileChange(e, field)} disabled={isSubmitting} />
-                    </FormControl>
-                     <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="learningFile"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>فایل محتوای جدید (اختیاری)</FormLabel>
-                    <FormControl>
-                      <Input type="file" accept=".pdf,.mp4" onChange={(e) => handleFileChange(e, field)} disabled={isSubmitting}/>
                     </FormControl>
                      <FormMessage />
                   </FormItem>

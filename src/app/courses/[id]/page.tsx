@@ -4,14 +4,14 @@ import { useState, useEffect } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { doc, getDoc, updateDoc, deleteDoc, arrayUnion, arrayRemove } from 'firebase/firestore';
 import { db, storage } from '@/lib/firebase';
-import { ref, uploadBytesResumable, getDownloadURL, deleteObject } from 'firebase/storage';
+import { ref, uploadBytesResumable, getDownloadURL, deleteObject, listAll } from 'firebase/storage';
 import { useAuth } from '@/hooks/use-auth';
 import type { Course } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
 import Image from 'next/image';
-import { ArrowLeft, BookOpen, Calendar, Edit, ImageOff, Trash2, User, Download } from 'lucide-react';
+import { ArrowLeft, Calendar, Edit, ImageOff, Trash2, User } from 'lucide-react';
 import { format } from 'date-fns';
 import { faIR } from 'date-fns/locale';
 import {
@@ -24,7 +24,10 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import EditCourseDialog from '@/components/edit-course-dialog';
+import LearningMaterialsManager from '@/components/learning-materials-manager';
+import ExamsManager from '@/components/exams-manager';
 
 export default function CourseDetailPage() {
   const router = useRouter();
@@ -95,12 +98,11 @@ export default function CourseDetailPage() {
     if (!course) return;
     setIsDeleting(true);
     try {
-      // Delete files from storage first
-      const coverImageRef = ref(storage, course.coverImageUrl);
-      await deleteObject(coverImageRef).catch(e => console.warn("Could not delete cover image:", e));
-      const learningFileRef = ref(storage, course.learningFileUrl);
-      await deleteObject(learningFileRef).catch(e => console.warn("Could not delete learning file:", e));
-
+      // Delete all files in the course's storage folder
+      const courseFolderRef = ref(storage, `courses/${course.id}`);
+      const fileList = await listAll(courseFolderRef);
+      await Promise.all(fileList.items.map(itemRef => deleteObject(itemRef)));
+      
       // Then delete firestore document
       await deleteDoc(doc(db, 'courses', course.id));
       
@@ -112,7 +114,7 @@ export default function CourseDetailPage() {
       setShowDeleteConfirm(false);
     }
   };
-
+  
   const uploadFile = (file: File, path: string): Promise<string> => {
     return new Promise((resolve, reject) => {
       const storageRef = ref(storage, path);
@@ -134,7 +136,7 @@ export default function CourseDetailPage() {
     });
   };
 
-  const handleUpdateCourse = async (data: { title?: string; description?: string; coverImage?: File; learningFile?: File }) => {
+  const handleUpdateCourse = async (data: { title?: string; description?: string; coverImage?: File; }) => {
     if (!course) return;
     setUploadProgress(0);
 
@@ -146,23 +148,11 @@ export default function CourseDetailPage() {
       if(data.coverImage) {
         const newCoverImagePath = `courses/${course.id}/cover-${data.coverImage.name}`;
         dataToUpdate.coverImageUrl = await uploadFile(data.coverImage, newCoverImagePath);
-        // Optionally delete old file
         const oldCoverRef = ref(storage, course.coverImageUrl);
         deleteObject(oldCoverRef).catch(e => console.log("Old cover image could not be deleted or did not exist", e));
       }
-      
-      setUploadProgress(data.coverImage && data.learningFile ? 50 : 100);
-
-      if(data.learningFile) {
-        const newLearningFilePath = `courses/${course.id}/content-${data.learningFile.name}`;
-        dataToUpdate.learningFileUrl = await uploadFile(data.learningFile, newLearningFilePath);
-        // Optionally delete old file
-        const oldFileRef = ref(storage, course.learningFileUrl);
-        deleteObject(oldFileRef).catch(e => console.log("Old learning file could not be deleted or did not exist", e));
-      }
-
       setUploadProgress(100);
-
+      
       const courseDocRef = doc(db, 'courses', course.id);
       await updateDoc(courseDocRef, dataToUpdate);
 
@@ -199,66 +189,80 @@ export default function CourseDetailPage() {
     <div className="p-4 md:p-6 lg:p-8">
       <Button variant="ghost" onClick={() => router.back()} className="mb-8">
         <ArrowLeft className="ml-2 h-4 w-4" />
-        بازگشت به دوره‌ها
+        بازگشت
       </Button>
 
-      <div className="grid md:grid-cols-3 gap-8 lg:gap-12">
-        <div className="md:col-span-2 space-y-6">
-          <h1 className="text-4xl font-bold tracking-tight">{course.title}</h1>
-          <div className="flex items-center text-muted-foreground space-x-6 text-sm" dir="ltr">
-            <div className="flex items-center">
-              <User className="mr-2 h-4 w-4" />
-              <span>{course.instructorName}</span>
+      <div className="space-y-6">
+        <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-6">
+            <div className="flex-1 space-y-2">
+                <h1 className="text-4xl font-bold tracking-tight">{course.title}</h1>
+                <div className="flex items-center text-muted-foreground space-x-6 text-sm" dir="ltr">
+                    <div className="flex items-center">
+                    <User className="mr-2 h-4 w-4" />
+                    <span>{course.instructorName}</span>
+                    </div>
+                    <div className="flex items-center">
+                    <Calendar className="mr-2 h-4 w-4" />
+                    <span>ایجاد شده در {format(course.createdAt.toDate(), 'PPP', { locale: faIR })}</span>
+                    </div>
+                </div>
             </div>
-            <div className="flex items-center">
-              <Calendar className="mr-2 h-4 w-4" />
-              <span>ایجاد شده در {format(course.createdAt.toDate(), 'PPP', { locale: faIR })}</span>
-            </div>
-          </div>
-          <p className="text-lg text-muted-foreground leading-relaxed">{course.description}</p>
-          
-          {isEnrolled && (
-            <Button asChild>
-                <a href={course.learningFileUrl} target="_blank" rel="noopener noreferrer">
-                    <Download className="ml-2 h-4 w-4" />
-                    دانلود محتوای دوره
-                </a>
-            </Button>
-          )}
-
-        </div>
-        
-        <div className="md:col-span-1 space-y-4">
-          <div className="relative w-full aspect-video rounded-lg overflow-hidden bg-muted">
-            {course.coverImageUrl ? (
-              <Image src={course.coverImageUrl} alt={course.title} fill className="object-cover" />
-            ) : (
-              <div className="w-full h-full flex items-center justify-center">
-                <ImageOff className="h-12 w-12 text-muted-foreground" />
-              </div>
+            {isOwner && (
+                <div className="flex gap-2 flex-shrink-0">
+                    <Button variant="outline" onClick={() => setShowEditDialog(true)}>
+                        <Edit className="ml-2 h-4 w-4" /> ویرایش
+                    </Button>
+                    <Button variant="destructive" onClick={() => setShowDeleteConfirm(true)}>
+                        <Trash2 className="ml-2 h-4 w-4" /> حذف
+                    </Button>
+                </div>
             )}
-          </div>
-
-          {profile?.role === 'student' && (
-            <Button onClick={handleEnroll} disabled={isEnrolling} className="w-full">
-              {isEnrolling 
-                ? (isEnrolled ? "در حال لغو ثبت‌نام..." : "در حال ثبت‌نام...") 
-                : (isEnrolled ? "لغو ثبت‌نام" : "ثبت‌نام در دوره")}
-            </Button>
-          )}
-
-          {isOwner && (
-            <div className="flex gap-2">
-              <Button variant="outline" onClick={() => setShowEditDialog(true)} className="w-full">
-                <Edit className="ml-2 h-4 w-4" /> ویرایش
-              </Button>
-              <Button variant="destructive" onClick={() => setShowDeleteConfirm(true)} className="w-full">
-                <Trash2 className="ml-2 h-4 w-4" /> حذف
-              </Button>
-            </div>
-          )}
         </div>
       </div>
+      
+      <Tabs defaultValue="details" className="w-full mt-8">
+        <TabsList className="grid w-full grid-cols-3">
+            <TabsTrigger value="details">جزئیات دوره</TabsTrigger>
+            <TabsTrigger value="materials">محتوای آموزشی</TabsTrigger>
+            <TabsTrigger value="exams">آزمون‌ها</TabsTrigger>
+        </TabsList>
+        
+        <TabsContent value="details" className="mt-6">
+            <div className="grid md:grid-cols-3 gap-8 lg:gap-12">
+                <div className="md:col-span-2 space-y-6">
+                    <p className="text-lg text-muted-foreground leading-relaxed">{course.description}</p>
+                </div>
+                <div className="md:col-span-1 space-y-4">
+                    <div className="relative w-full aspect-video rounded-lg overflow-hidden bg-muted">
+                        {course.coverImageUrl ? (
+                        <Image src={course.coverImageUrl} alt={course.title} fill className="object-cover" />
+                        ) : (
+                        <div className="w-full h-full flex items-center justify-center">
+                            <ImageOff className="h-12 w-12 text-muted-foreground" />
+                        </div>
+                        )}
+                    </div>
+
+                    {profile?.role === 'student' && (
+                        <Button onClick={handleEnroll} disabled={isEnrolling} className="w-full">
+                        {isEnrolling 
+                            ? (isEnrolled ? "در حال لغو ثبت‌نام..." : "در حال ثبت‌نام...") 
+                            : (isEnrolled ? "لغو ثبت‌نام" : "ثبت‌نام در دوره")}
+                        </Button>
+                    )}
+                </div>
+            </div>
+        </TabsContent>
+        
+        <TabsContent value="materials" className="mt-6">
+            {profile && <LearningMaterialsManager courseId={courseId} profile={profile} isEnrolled={isEnrolled} />}
+        </TabsContent>
+        
+        <TabsContent value="exams" className="mt-6">
+            {profile && <ExamsManager courseId={courseId} profile={profile} isEnrolled={isEnrolled} />}
+        </TabsContent>
+      </Tabs>
+
 
       {isOwner && course && (
         <EditCourseDialog

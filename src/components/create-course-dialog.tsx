@@ -24,9 +24,9 @@ import {
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Progress } from './ui/progress';
+import { Label } from './ui/label';
 
 const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
-const ACCEPTED_FILE_TYPES = ["application/pdf", "video/mp4"];
 
 const formSchema = z.object({
   title: z.string().min(5, 'عنوان باید حداقل 5 کاراکتر باشد.'),
@@ -37,13 +37,6 @@ const formSchema = z.object({
     .refine(
       (file) => ACCEPTED_IMAGE_TYPES.includes(file?.type),
       ".jpg, .jpeg, .png and .webp files are accepted."
-    ),
-  learningFile: z
-    .instanceof(File)
-    .refine((file) => file?.size > 0, 'فایل آموزشی الزامی است.')
-    .refine(
-      (file) => ACCEPTED_FILE_TYPES.includes(file?.type),
-      ".pdf and .mp4 files are accepted."
     ),
 });
 
@@ -70,7 +63,6 @@ export default function CreateCourseDialog({
       title: '',
       description: '',
       coverImage: undefined,
-      learningFile: undefined,
     },
   });
 
@@ -136,19 +128,6 @@ export default function CreateCourseDialog({
                     <FormLabel>تصویر کاور دوره</FormLabel>
                     <FormControl>
                       <Input type="file" accept="image/*" onChange={(e) => handleFileChange(e, field)} disabled={isSubmitting} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="learningFile"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>فایل محتوای آموزشی (PDF, MP4)</FormLabel>
-                    <FormControl>
-                      <Input type="file" accept=".pdf,.mp4" onChange={(e) => handleFileChange(e, field)} disabled={isSubmitting}/>
                     </FormControl>
                     <FormMessage />
                   </FormItem>

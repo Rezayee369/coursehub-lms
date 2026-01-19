@@ -1,0 +1,179 @@
+'use client';
+
+import { useState, useEffect } from 'react';
+import { useRouter, useParams } from 'next/navigation';
+import { doc, getDoc, addDoc, collection, serverTimestamp } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
+import { useAuth } from '@/hooks/use-auth';
+import type { Exam } from '@/lib/types';
+import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
+import { useToast } from '@/hooks/use-toast';
+import { ArrowLeft } from 'lucide-react';
+import { useForm } from 'react-hook-form';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
+
+export default function TakeExamPage() {
+  const router = useRouter();
+  const params = useParams();
+  const { user } = useAuth();
+  const { toast } = useToast();
+
+  const courseId = params.id as string;
+  const examId = params.examId as string;
+
+  const [exam, setExam] = useState<Exam | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(false);
+  const [showResultDialog, setShowResultDialog] = useState(false);
+  const [finalScore, setFinalScore] = useState(0);
+
+  const form = useForm();
+  
+  useEffect(() => {
+    const fetchExam = async () => {
+      setLoading(true);
+      const examDocRef = doc(db, 'exams', examId);
+      const examDoc = await getDoc(examDocRef);
+
+      if (examDoc.exists()) {
+        setExam({ id: examDoc.id, ...examDoc.data() } as Exam);
+      } else {
+        toast({ variant: 'destructive', title: 'آزمون یافت نشد' });
+        router.push(`/courses/${courseId}`);
+      }
+      setLoading(false);
+    };
+
+    if (examId && courseId) {
+      fetchExam();
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [examId, courseId]);
+  
+  async function onSubmit(data: any) {
+    if (!exam || !user) return;
+    setIsLoading(true);
+
+    let score = 0;
+    exam.questions.forEach((q, index) => {
+        const selectedAnswer = parseInt(data[`question_${index}`], 10);
+        if (selectedAnswer === q.correctAnswerIndex) {
+            score++;
+        }
+    });
+
+    try {
+        await addDoc(collection(db, 'examResults'), {
+            studentId: user.uid,
+            examId: exam.id,
+            courseId: exam.courseId,
+            score: score,
+            totalQuestions: exam.questions.length,
+            submittedAt: serverTimestamp(),
+        });
+        setFinalScore(score);
+        setShowResultDialog(true);
+    } catch (error) {
+        toast({ variant: 'destructive', title: 'خطا', description: 'امکان ثبت نتیجه آزمون وجود ندارد.' });
+    } finally {
+        setIsLoading(false);
+    }
+  }
+  
+  if (loading) {
+    return (
+      <div className="p-4 md:p-6 lg:p-8 space-y-8 max-w-3xl mx-auto">
+        <Skeleton className="h-10 w-48" />
+        <Skeleton className="h-64 w-full" />
+        <Skeleton className="h-64 w-full" />
+      </div>
+    );
+  }
+
+  if (!exam) return null;
+
+  return (
+    <div className="p-4 md:p-6 lg:p-8 max-w-3xl mx-auto">
+      <div className="flex items-center gap-4 mb-8">
+            <Button variant="ghost" size="icon" onClick={() => router.back()}>
+                <ArrowLeft className="h-5 w-5" />
+            </Button>
+            <div>
+                <h1 className="text-3xl font-bold tracking-tight">{exam.title}</h1>
+                <p className="text-muted-foreground mt-1">
+                    به سوالات زیر پاسخ دهید. موفق باشید!
+                </p>
+            </div>
+        </div>
+
+        <Form {...form}>
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-10">
+                {exam.questions.map((q, index) => (
+                    <FormField
+                        key={q.id}
+                        control={form.control}
+                        name={`question_${index}`}
+                        rules={{ required: 'پاسخ به این سوال الزامی است.' }}
+                        render={({ field }) => (
+                            <FormItem className="space-y-4 p-6 border rounded-lg">
+                                <FormLabel className="text-base font-semibold">سوال {index + 1}: {q.text}</FormLabel>
+                                <FormControl>
+                                <RadioGroup
+                                    onValueChange={field.onChange}
+                                    defaultValue={field.value}
+                                    className="space-y-2"
+                                >
+                                    {q.options.map((option, optionIndex) => (
+                                        <FormItem key={optionIndex} className="flex items-center space-x-reverse space-x-3 space-y-0 p-3 rounded-md hover:bg-muted transition-colors">
+                                            <FormControl>
+                                                <RadioGroupItem value={optionIndex.toString()} />
+                                            </FormControl>
+                                            <FormLabel className="font-normal w-full cursor-pointer">
+                                                {option}
+                                            </FormLabel>
+                                        </FormItem>
+                                    ))}
+                                </RadioGroup>
+                                </FormControl>
+                                <FormMessage />
+                            </FormItem>
+                        )}
+                    />
+                ))}
+                <div className="flex justify-end">
+                    <Button type="submit" size="lg" disabled={isLoading}>
+                        {isLoading ? 'در حال ثبت...' : 'پایان و ثبت آزمون'}
+                    </Button>
+                </div>
+            </form>
+        </Form>
+        
+        <AlertDialog open={showResultDialog} onOpenChange={setShowResultDialog}>
+            <AlertDialogContent>
+            <AlertDialogHeader>
+                <AlertDialogTitle>نتیجه آزمون</AlertDialogTitle>
+                <AlertDialogDescription>
+                شما به {finalScore} سوال از {exam.questions.length} سوال پاسخ صحیح دادید.
+                </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+                <AlertDialogAction onClick={() => router.push(`/courses/${courseId}`)}>
+                    بازگشت به دوره
+                </AlertDialogAction>
+            </AlertDialogFooter>
+            </AlertDialogContent>
+        </AlertDialog>
+    </div>
+  );
+}
