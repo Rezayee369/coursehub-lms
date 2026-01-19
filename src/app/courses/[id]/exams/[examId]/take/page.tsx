@@ -2,10 +2,10 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter, useParams } from 'next/navigation';
-import { doc, getDoc, addDoc, collection, serverTimestamp } from 'firebase/firestore';
+import { doc, getDoc, addDoc, collection, serverTimestamp, updateDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { useAuth } from '@/hooks/use-auth';
-import type { Exam } from '@/lib/types';
+import type { Exam, UserProfile } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
@@ -21,13 +21,15 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "@/components/ui/alert-dialog"
+} from "@/components/ui/alert-dialog";
+import { useTranslation } from '@/providers/language-provider';
 
 export default function TakeExamPage() {
   const router = useRouter();
   const params = useParams();
   const { user } = useAuth();
   const { toast } = useToast();
+  const { t } = useTranslation();
 
   const courseId = params.id as string;
   const examId = params.examId as string;
@@ -49,7 +51,7 @@ export default function TakeExamPage() {
       if (examDoc.exists()) {
         setExam({ id: examDoc.id, ...examDoc.data() } as Exam);
       } else {
-        toast({ variant: 'destructive', title: 'آزمون یافت نشد' });
+        toast({ variant: 'destructive', title: t('toast.error'), description: t('takeExamPage.toast.fetchError') });
         router.push(`/courses/${courseId}`);
       }
       setLoading(false);
@@ -82,10 +84,34 @@ export default function TakeExamPage() {
             totalQuestions: exam.questions.length,
             submittedAt: serverTimestamp(),
         });
+
+        // Gamification check
+        const scorePercentage = (score / exam.questions.length) * 100;
+        if (scorePercentage >= 90) {
+          const userDocRef = doc(db, 'users', user.uid);
+          const userDoc = await getDoc(userDocRef);
+          if (userDoc.exists()) {
+            const profile = userDoc.data() as UserProfile;
+            const newPoints = (profile.points || 0) + 10;
+            const newBadges = profile.badges || [];
+            if (!newBadges.includes('top_scorer')) {
+              newBadges.push('top_scorer');
+            }
+            await updateDoc(userDocRef, {
+              points: newPoints,
+              badges: newBadges,
+            });
+            toast({
+              title: t('exams.gamificationToast.title'),
+              description: t('exams.gamificationToast.description'),
+            });
+          }
+        }
+
         setFinalScore(score);
         setShowResultDialog(true);
     } catch (error) {
-        toast({ variant: 'destructive', title: 'خطا', description: 'امکان ثبت نتیجه آزمون وجود ندارد.' });
+        toast({ variant: 'destructive', title: t('toast.error'), description: t('takeExamPage.toast.submitError') });
     } finally {
         setIsLoading(false);
     }
@@ -112,7 +138,7 @@ export default function TakeExamPage() {
             <div>
                 <h1 className="text-3xl font-bold tracking-tight">{exam.title}</h1>
                 <p className="text-muted-foreground mt-1">
-                    به سوالات زیر پاسخ دهید. موفق باشید!
+                    {t('takeExamPage.subtitle')}
                 </p>
             </div>
         </div>
@@ -124,10 +150,10 @@ export default function TakeExamPage() {
                         key={q.id}
                         control={form.control}
                         name={`question_${index}`}
-                        rules={{ required: 'پاسخ به این سوال الزامی است.' }}
+                        rules={{ required: t('takeExamPage.validation.required') }}
                         render={({ field }) => (
                             <FormItem className="space-y-4 p-6 border rounded-lg">
-                                <FormLabel className="text-base font-semibold">سوال {index + 1}: {q.text}</FormLabel>
+                                <FormLabel className="text-base font-semibold">{t('createExamPage.question')} {index + 1}: {q.text}</FormLabel>
                                 <FormControl>
                                 <RadioGroup
                                     onValueChange={field.onChange}
@@ -153,7 +179,7 @@ export default function TakeExamPage() {
                 ))}
                 <div className="flex justify-end">
                     <Button type="submit" size="lg" disabled={isLoading}>
-                        {isLoading ? 'در حال ثبت...' : 'پایان و ثبت آزمون'}
+                        {isLoading ? t('takeExamPage.submitting') : t('takeExamPage.submit')}
                     </Button>
                 </div>
             </form>
@@ -162,14 +188,14 @@ export default function TakeExamPage() {
         <AlertDialog open={showResultDialog} onOpenChange={setShowResultDialog}>
             <AlertDialogContent>
             <AlertDialogHeader>
-                <AlertDialogTitle>نتیجه آزمون</AlertDialogTitle>
+                <AlertDialogTitle>{t('takeExamPage.resultDialog.title')}</AlertDialogTitle>
                 <AlertDialogDescription>
-                شما به {finalScore} سوال از {exam.questions.length} سوال پاسخ صحیح دادید.
+                {t('takeExamPage.resultDialog.description', { score: finalScore, total: exam.questions.length })}
                 </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
                 <AlertDialogAction onClick={() => router.push(`/courses/${courseId}`)}>
-                    بازگشت به دوره
+                    {t('takeExamPage.resultDialog.backToCourse')}
                 </AlertDialogAction>
             </AlertDialogFooter>
             </AlertDialogContent>

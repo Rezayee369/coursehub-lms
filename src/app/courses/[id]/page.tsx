@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
 import Image from 'next/image';
-import { ArrowLeft, Calendar, Edit, ImageOff, Trash2, User } from 'lucide-react';
+import { ArrowLeft, Calendar, Edit, ImageOff, Trash2, User, BarChart, Tag } from 'lucide-react';
 import { format } from 'date-fns';
 import { faIR } from 'date-fns/locale';
 import {
@@ -30,6 +30,7 @@ import LearningMaterialsManager from '@/components/learning-materials-manager';
 import ExamsManager from '@/components/exams-manager';
 import HomeworkManager from '@/components/homework-manager';
 import AttendanceManager from '@/components/attendance-manager';
+import { useTranslation } from '@/providers/language-provider';
 
 
 export default function CourseDetailPage() {
@@ -37,6 +38,7 @@ export default function CourseDetailPage() {
   const params = useParams();
   const { user, profile } = useAuth();
   const { toast } = useToast();
+  const { t } = useTranslation();
 
   const [course, setCourse] = useState<Course | null>(null);
   const [loading, setLoading] = useState(true);
@@ -57,7 +59,7 @@ export default function CourseDetailPage() {
     if (courseDoc.exists()) {
       setCourse({ id: courseDoc.id, ...courseDoc.data() } as Course);
     } else {
-      toast({ variant: 'destructive', title: 'دوره یافت نشد' });
+      toast({ variant: 'destructive', title: t('toast.error'), description: t('exams.toast.fetchError') });
       router.push('/dashboard');
     }
     setLoading(false);
@@ -68,7 +70,7 @@ export default function CourseDetailPage() {
       fetchCourse();
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [courseId, router, toast]);
+  }, [courseId]);
 
   useEffect(() => {
     if (profile && course) {
@@ -83,15 +85,15 @@ export default function CourseDetailPage() {
     try {
       if (isEnrolled) {
         await updateDoc(userDocRef, { enrolledCourses: arrayRemove(course.id) });
-        toast({ title: 'لغو ثبت‌نام', description: `شما از دوره ${course.title} لغو ثبت‌نام شدید.` });
+        toast({ title: t('toast.success'), description: `${t('coursePage.unenrollToastSuccess')} ${course.title}` });
         setIsEnrolled(false);
       } else {
         await updateDoc(userDocRef, { enrolledCourses: arrayUnion(course.id) });
-        toast({ title: 'ثبت‌نام موفق', description: `شما با موفقیت در دوره ${course.title} ثبت‌نام کردید.` });
+        toast({ title: t('toast.success'), description: `${t('coursePage.enrollToastSuccess')} ${course.title}` });
         setIsEnrolled(true);
       }
     } catch (error) {
-      toast({ variant: 'destructive', title: 'خطا', description: 'امکان به‌روزرسانی وضعیت ثبت‌نام وجود ندارد.' });
+      toast({ variant: 'destructive', title: t('toast.error'), description: t('coursePage.enrollToastError') });
     } finally {
       setIsEnrolling(false);
     }
@@ -101,18 +103,16 @@ export default function CourseDetailPage() {
     if (!course) return;
     setIsDeleting(true);
     try {
-      // Delete all files in the course's storage folder
       const courseFolderRef = ref(storage, `courses/${course.id}`);
       const fileList = await listAll(courseFolderRef);
       await Promise.all(fileList.items.map(itemRef => deleteObject(itemRef)));
       
-      // Then delete firestore document
       await deleteDoc(doc(db, 'courses', course.id));
       
-      toast({ title: 'دوره حذف شد', description: 'دوره با موفقیت حذف شد.' });
+      toast({ title: t('toast.success'), description: t('coursePage.deleteToastSuccess') });
       router.push('/dashboard');
     } catch (error) {
-      toast({ variant: 'destructive', title: 'خطا', description: 'امکان حذف دوره وجود ندارد.' });
+      toast({ variant: 'destructive', title: t('toast.error'), description: t('coursePage.deleteToastError') });
       setIsDeleting(false);
       setShowDeleteConfirm(false);
     }
@@ -139,7 +139,7 @@ export default function CourseDetailPage() {
     });
   };
 
-  const handleUpdateCourse = async (data: { title?: string; description?: string; coverImage?: File; }) => {
+  const handleUpdateCourse = async (data: Partial<{ title: string; description: string; category: string; level: 'Beginner' | 'Intermediate' | 'Advanced'; coverImage: File; }>) => {
     if (!course) return;
     setUploadProgress(0);
 
@@ -147,6 +147,8 @@ export default function CourseDetailPage() {
       const dataToUpdate: any = {};
       if (data.title) dataToUpdate.title = data.title;
       if (data.description) dataToUpdate.description = data.description;
+      if (data.category) dataToUpdate.category = data.category;
+      if (data.level) dataToUpdate.level = data.level;
 
       if(data.coverImage) {
         const newCoverImagePath = `courses/${course.id}/cover-${data.coverImage.name}`;
@@ -162,11 +164,11 @@ export default function CourseDetailPage() {
       await updateDoc(courseDocRef, dataToUpdate);
 
       setCourse(prev => prev ? { ...prev, ...dataToUpdate } : null);
-      toast({ title: 'دوره به‌روزرسانی شد', description: 'دوره شما با موفقیت به‌روزرسانی شد.' });
+      toast({ title: t('toast.success'), description: t('coursePage.updateToastSuccess') });
       setShowEditDialog(false);
 
     } catch (error) {
-      toast({ variant: 'destructive', title: 'خطا', description: 'امکان به‌روزرسانی دوره وجود ندارد.' });
+      toast({ variant: 'destructive', title: t('toast.error'), description: t('coursePage.updateToastError') });
     } finally {
         setUploadProgress(null);
     }
@@ -194,31 +196,39 @@ export default function CourseDetailPage() {
     <div className="p-4 md:p-6 lg:p-8">
       <Button variant="ghost" onClick={() => router.back()} className="mb-8">
         <ArrowLeft className="ml-2 h-4 w-4" />
-        بازگشت
+        {t('coursePage.back')}
       </Button>
 
       <div className="space-y-6">
         <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-6">
-            <div className="flex-1 space-y-2">
+            <div className="flex-1 space-y-4">
                 <h1 className="text-4xl font-bold tracking-tight">{course.title}</h1>
-                <div className="flex items-center text-muted-foreground space-x-6 text-sm" dir="ltr">
+                <div className="flex items-center flex-wrap text-muted-foreground gap-x-6 gap-y-2 text-sm" dir="ltr">
                     <div className="flex items-center">
-                    <User className="mr-2 h-4 w-4" />
-                    <span>{course.instructorName}</span>
+                        <User className="mr-2 h-4 w-4" />
+                        <span>{course.instructorName}</span>
                     </div>
                     <div className="flex items-center">
-                    <Calendar className="mr-2 h-4 w-4" />
-                    <span>ایجاد شده در {format(course.createdAt.toDate(), 'PPP', { locale: faIR })}</span>
+                        <Calendar className="mr-2 h-4 w-4" />
+                        <span>{t('coursePage.createdBy')} {format(course.createdAt.toDate(), 'PPP', { locale: faIR })}</span>
+                    </div>
+                     <div className="flex items-center">
+                        <BarChart className="mr-2 h-4 w-4" />
+                        <span>{t('coursePage.level')}: {t(`levels.${course.level}` as any)}</span>
+                    </div>
+                     <div className="flex items-center">
+                        <Tag className="mr-2 h-4 w-4" />
+                        <span>{t('coursePage.category')}: {course.category}</span>
                     </div>
                 </div>
             </div>
             {isOwner && (
                 <div className="flex gap-2 flex-shrink-0">
                     <Button variant="outline" onClick={() => setShowEditDialog(true)}>
-                        <Edit className="ml-2 h-4 w-4" /> ویرایش
+                        <Edit className="ml-2 h-4 w-4" /> {t('coursePage.edit')}
                     </Button>
                     <Button variant="destructive" onClick={() => setShowDeleteConfirm(true)}>
-                        <Trash2 className="ml-2 h-4 w-4" /> حذف
+                        <Trash2 className="ml-2 h-4 w-4" /> {t('coursePage.delete')}
                     </Button>
                 </div>
             )}
@@ -227,11 +237,11 @@ export default function CourseDetailPage() {
       
       <Tabs defaultValue="details" className="w-full mt-8">
         <TabsList className="grid w-full grid-cols-5">
-            <TabsTrigger value="details">جزئیات دوره</TabsTrigger>
-            <TabsTrigger value="materials">محتوای آموزشی</TabsTrigger>
-            <TabsTrigger value="exams">آزمون‌ها</TabsTrigger>
-            <TabsTrigger value="homework">تکالیف</TabsTrigger>
-            <TabsTrigger value="attendance">حضور و غیاب</TabsTrigger>
+            <TabsTrigger value="details">{t('coursePage.tabs.details')}</TabsTrigger>
+            <TabsTrigger value="materials">{t('coursePage.tabs.materials')}</TabsTrigger>
+            <TabsTrigger value="exams">{t('coursePage.tabs.exams')}</TabsTrigger>
+            <TabsTrigger value="homework">{t('coursePage.tabs.homework')}</TabsTrigger>
+            <TabsTrigger value="attendance">{t('coursePage.tabs.attendance')}</TabsTrigger>
         </TabsList>
         
         <TabsContent value="details" className="mt-6">
@@ -253,8 +263,8 @@ export default function CourseDetailPage() {
                     {profile?.role === 'student' && (
                         <Button onClick={handleEnroll} disabled={isEnrolling} className="w-full">
                         {isEnrolling 
-                            ? (isEnrolled ? "در حال لغو ثبت‌نام..." : "در حال ثبت‌نام...") 
-                            : (isEnrolled ? "لغو ثبت‌نام" : "ثبت‌نام در دوره")}
+                            ? (isEnrolled ? t('coursePage.enroll.unenrolling') : t('coursePage.enroll.enrolling')) 
+                            : (isEnrolled ? t('coursePage.enroll.unenroll') : t('coursePage.enroll.enroll'))}
                         </Button>
                     )}
                 </div>
@@ -292,15 +302,15 @@ export default function CourseDetailPage() {
       <AlertDialog open={showDeleteConfirm} onOpenChange={setShowDeleteConfirm}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>آیا کاملاً مطمئن هستید؟</AlertDialogTitle>
+            <AlertDialogTitle>{t('coursePage.deleteDialog.title')}</AlertDialogTitle>
             <AlertDialogDescription>
-              این عمل قابل بازگشت نیست. این کار به طور دائم این دوره و تمام داده‌های آن را حذف می‌کند.
+              {t('coursePage.deleteDialog.description')}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={isDeleting}>انصراف</AlertDialogCancel>
+            <AlertDialogCancel disabled={isDeleting}>{t('coursePage.deleteDialog.cancel')}</AlertDialogCancel>
             <AlertDialogAction onClick={handleDeleteCourse} disabled={isDeleting}>
-              {isDeleting ? "در حال حذف..." : "بله، دوره را حذف کن"}
+              {isDeleting ? t('coursePage.deleteDialog.deleting') : t('coursePage.deleteDialog.confirm')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

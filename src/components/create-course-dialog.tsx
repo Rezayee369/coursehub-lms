@@ -1,6 +1,5 @@
 'use client';
 
-import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -25,22 +24,34 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Progress } from './ui/progress';
 import { Label } from './ui/label';
+import { useTranslation } from '@/providers/language-provider';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 
 const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
 
-const formSchema = z.object({
-  title: z.string().min(5, 'عنوان باید حداقل 5 کاراکتر باشد.'),
-  description: z.string().min(20, 'توضیحات باید حداقل 20 کاراکتر باشد.'),
+const formSchemaFactory = (t: (key: any) => string) => z.object({
+  title: z.string().min(5, t('instructorDashboard.createCourseDialog.validation.title')),
+  description: z.string().min(20, t('instructorDashboard.createCourseDialog.validation.description')),
+  category: z.string().min(1, t('instructorDashboard.createCourseDialog.validation.category')),
+  level: z.enum(['Beginner', 'Intermediate', 'Advanced'], {
+    required_error: t('instructorDashboard.createCourseDialog.validation.level'),
+  }),
   coverImage: z
     .instanceof(File)
-    .refine((file) => file?.size > 0, 'تصویر کاور الزامی است.')
+    .refine((file) => file?.size > 0, t('instructorDashboard.createCourseDialog.validation.coverImage'))
     .refine(
       (file) => ACCEPTED_IMAGE_TYPES.includes(file?.type),
-      ".jpg, .jpeg, .png and .webp files are accepted."
+      t('instructorDashboard.createCourseDialog.validation.imageType')
     ),
 });
 
-type FormData = z.infer<typeof formSchema>;
+type FormData = z.infer<ReturnType<typeof formSchemaFactory>>;
 
 interface CreateCourseDialogProps {
   open: boolean;
@@ -55,6 +66,8 @@ export default function CreateCourseDialog({
   onCreate,
   uploadProgress,
 }: CreateCourseDialogProps) {
+  const { t } = useTranslation();
+  const formSchema = formSchemaFactory(t);
   const isSubmitting = uploadProgress !== null;
 
   const form = useForm<FormData>({
@@ -62,6 +75,7 @@ export default function CreateCourseDialog({
     defaultValues: {
       title: '',
       description: '',
+      category: '',
       coverImage: undefined,
     },
   });
@@ -81,9 +95,9 @@ export default function CreateCourseDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[480px]">
         <DialogHeader>
-          <DialogTitle className="text-2xl">ایجاد دوره جدید</DialogTitle>
+          <DialogTitle className="text-2xl">{t('instructorDashboard.createCourseDialog.title')}</DialogTitle>
           <DialogDescription>
-            برای ایجاد دوره جدید، جزئیات زیر را تکمیل کنید.
+            {t('instructorDashboard.createCourseDialog.description')}
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
@@ -93,9 +107,9 @@ export default function CreateCourseDialog({
               name="title"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>عنوان دوره</FormLabel>
+                  <FormLabel>{t('instructorDashboard.createCourseDialog.courseTitle')}</FormLabel>
                   <FormControl>
-                    <Input placeholder="مثلاً: مقدمه‌ای بر توسعه وب" {...field} disabled={isSubmitting} />
+                    <Input placeholder={t('instructorDashboard.createCourseDialog.courseTitlePlaceholder')} {...field} disabled={isSubmitting} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -106,11 +120,11 @@ export default function CreateCourseDialog({
                 name="description"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>توضیحات دوره</FormLabel>
+                    <FormLabel>{t('instructorDashboard.createCourseDialog.courseDescription')}</FormLabel>
                     <FormControl>
                       <Textarea
                         id="description"
-                        placeholder="دوره خود را در چند جمله توصیف کنید..."
+                        placeholder={t('instructorDashboard.createCourseDialog.courseDescriptionPlaceholder')}
                         className="min-h-[120px]"
                         {...field}
                         disabled={isSubmitting}
@@ -120,12 +134,49 @@ export default function CreateCourseDialog({
                   </FormItem>
                 )}
               />
+            <div className="grid grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
+                name="category"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t('instructorDashboard.createCourseDialog.courseCategory')}</FormLabel>
+                    <FormControl>
+                      <Input placeholder={t('instructorDashboard.createCourseDialog.courseCategoryPlaceholder')} {...field} disabled={isSubmitting} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="level"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t('instructorDashboard.createCourseDialog.courseLevel')}</FormLabel>
+                    <Select onValueChange={field.onChange} defaultValue={field.value} disabled={isSubmitting} dir='rtl'>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder={t('instructorDashboard.createCourseDialog.selectLevel')} />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="Beginner">{t('levels.Beginner')}</SelectItem>
+                        <SelectItem value="Intermediate">{t('levels.Intermediate')}</SelectItem>
+                        <SelectItem value="Advanced">{t('levels.Advanced')}</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
               <FormField
                 control={form.control}
                 name="coverImage"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>تصویر کاور دوره</FormLabel>
+                    <FormLabel>{t('instructorDashboard.createCourseDialog.coverImage')}</FormLabel>
                     <FormControl>
                       <Input type="file" accept="image/*" onChange={(e) => handleFileChange(e, field)} disabled={isSubmitting} />
                     </FormControl>
@@ -136,7 +187,7 @@ export default function CreateCourseDialog({
 
               {isSubmitting && (
                 <div className="space-y-2">
-                    <Label>در حال بارگذاری فایل‌ها...</Label>
+                    <Label>{t('instructorDashboard.createCourseDialog.uploading')}</Label>
                     <Progress value={uploadProgress} />
                     <p className="text-sm text-muted-foreground text-center">{Math.round(uploadProgress ?? 0)}%</p>
                 </div>
@@ -144,10 +195,10 @@ export default function CreateCourseDialog({
 
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={isSubmitting}>
-                انصراف
+                {t('instructorDashboard.createCourseDialog.cancel')}
               </Button>
               <Button type="submit" disabled={isSubmitting}>
-                {isSubmitting ? "در حال ایجاد دوره..." : "ایجاد دوره"}
+                {isSubmitting ? t('instructorDashboard.createCourseDialog.creating') : t('instructorDashboard.createCourseDialog.create')}
               </Button>
             </DialogFooter>
           </form>

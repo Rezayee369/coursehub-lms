@@ -7,6 +7,13 @@ type Translations = {
 export const translations: Translations = {
   en: {
     appName: 'CourseHub',
+    actions: 'Actions',
+    videoNotSupported: 'Your browser does not support the video tag.',
+    toast: {
+      success: 'Success',
+      error: 'Error',
+      accessDenied: 'Access Denied',
+    },
     theme: {
       light: 'Light',
       dark: 'Dark',
@@ -99,6 +106,20 @@ export const translations: Translations = {
         emptyEnrolledDescription: 'You haven\'t enrolled in any courses yet. Browse the available courses below to get started.',
         emptyAllTitle: 'No Courses Available',
         emptyAllDescription: 'It looks like there are no courses here yet. Please check back later!',
+        search: {
+          placeholder: 'Search by course name or category...',
+          filterLevel: 'Filter by level...',
+          allLevels: 'All Levels',
+        },
+        gamification: {
+            myStats: 'My Stats',
+            points: 'Points',
+            badges: 'Badges',
+            noBadges: 'No badges earned yet. Keep learning!',
+            badge: {
+                top_scorer: 'Top Scorer'
+            }
+        },
     },
     instructorDashboard: {
         myCourses: 'My Courses',
@@ -113,11 +134,23 @@ export const translations: Translations = {
             courseTitlePlaceholder: 'e.g., Introduction to Web Development',
             courseDescription: 'Course Description',
             courseDescriptionPlaceholder: 'Describe your course in a few sentences...',
+            courseCategory: 'Category',
+            courseCategoryPlaceholder: 'e.g., Programming',
+            courseLevel: 'Level',
+            selectLevel: 'Select a level',
             coverImage: 'Course Cover Image',
             cancel: 'Cancel',
             create: 'Create Course',
             creating: 'Creating Course...',
             uploading: 'Uploading files...',
+            validation: {
+              title: 'Title must be at least 5 characters.',
+              description: 'Description must be at least 20 characters.',
+              category: 'Category is required.',
+              level: 'Level is required.',
+              coverImage: 'Cover image is required.',
+              imageType: '.jpg, .jpeg, .png and .webp files are accepted.',
+            }
         },
         toastCreateSuccessTitle: "Course Created",
         toastCreateSuccessDescription: "Your new course has been created successfully.",
@@ -156,6 +189,8 @@ export const translations: Translations = {
         edit: 'Edit',
         delete: 'Delete',
         createdBy: 'Created on',
+        level: 'Level',
+        category: 'Category',
         tabs: {
             details: 'Course Details',
             materials: 'Learning Materials',
@@ -191,6 +226,11 @@ export const translations: Translations = {
         save: 'Save Changes',
         saving: 'Saving...',
         uploading: 'Uploading files...',
+    },
+    levels: {
+      Beginner: 'Beginner',
+      Intermediate: 'Intermediate',
+      Advanced: 'Advanced',
     },
     learningMaterials: {
         title: 'Learning Materials',
@@ -229,6 +269,10 @@ export const translations: Translations = {
         empty: 'No exams have been created for this course yet.',
         accessDenied: 'You must enroll in this course to view exams.',
         fetchError: 'Could not load exams.',
+        gamificationToast: {
+            title: 'Congratulations!',
+            description: 'You earned 10 points and the "Top Scorer" badge!',
+        }
     },
     createExamPage: {
         title: 'Create New Exam',
@@ -286,6 +330,7 @@ export const translations: Translations = {
         statusSubmitted: 'Submitted',
         statusSubmittedLate: 'Submitted (Late)',
         statusMissed: 'Missed',
+        statusNotSubmitted: 'Not Submitted',
         empty: 'No homework has been assigned for this course yet.',
         accessDenied: 'You must enroll in this course to view homework.',
         fetchError: 'Could not load homework assignments.',
@@ -367,6 +412,13 @@ export const translations: Translations = {
   },
   fa: {
     appName: 'کورس‌هاب',
+    actions: 'عملیات',
+    videoNotSupported: 'مرورگر شما از تگ ویدیو پشتیبانی نمی‌کند.',
+    toast: {
+      success: 'موفقیت',
+      error: 'خطا',
+      accessDenied: 'دسترسی ممنوع',
+    },
     theme: {
         light: 'روشن',
         dark: 'تاریک',
@@ -459,6 +511,20 @@ export const translations: Translations = {
         emptyEnrolledDescription: 'شما هنوز در هیچ دوره‌ای ثبت‌نام نکرده‌اید. برای شروع، دوره‌های موجود در زیر را مرور کنید.',
         emptyAllTitle: 'هیچ دوره‌ای موجود نیست',
         emptyAllDescription: 'به نظر می‌رسد هنوز هیچ دوره‌ای در اینجا وجود ندارد. لطفاً بعداً دوباره بررسی کنید!',
+        search: {
+          placeholder: 'جستجو بر اساس نام دوره یا دسته‌بندی...',
+          filterLevel: 'فیلتر بر اساس سطح...',
+          allLevels: 'همه سطوح',
+        },
+        gamification: {
+            myStats: 'آمار من',
+            points: 'امتیازات',
+            badges: 'نشان‌ها',
+            noBadges: 'هنوز نشانی کسب نکرده‌اید. به یادگیری ادامه دهید!',
+            badge: {
+                top_scorer: 'نمره برتر'
+            }
+        },
     },
     instructorDashboard: {
         myCourses: 'دوره‌های من',
@@ -473,11 +539,23 @@ export const translations: Translations = {
             courseTitlePlaceholder: 'مثلاً: مقدمه‌ای بر توسعه وب',
             courseDescription: 'توضیحات دوره',
             courseDescriptionPlaceholder: 'دوره خود را در چند جمله توصیف کنید...',
+            courseCategory: 'دسته‌بندی',
+            courseCategoryPlaceholder: 'مثلاً: برنامه‌نویسی',
+            courseLevel: 'سطح دوره',
+            selectLevel: 'یک سطح انتخاب کنید',
             coverImage: 'تصویر کاور دوره',
             cancel: 'انصراف',
             create: 'ایجاد دوره',
             creating: 'در حال ایجاد دوره...',
             uploading: 'در حال بارگذاری فایل‌ها...',
+            validation: {
+              title: 'عنوان باید حداقل 5 کاراکتر باشد.',
+              description: 'توضیحات باید حداقل 20 کاراکتر باشد.',
+              category: 'دسته‌بندی الزامی است.',
+              level: 'سطح الزامی است.',
+              coverImage: 'تصویر کاور الزامی است.',
+              imageType: 'فایل‌های .jpg, .jpeg, .png و .webp پذیرفته می‌شوند.',
+            }
         },
         toastCreateSuccessTitle: "دوره ایجاد شد",
         toastCreateSuccessDescription: "دوره جدید شما با موفقیت ایجاد شد.",
@@ -516,6 +594,8 @@ export const translations: Translations = {
         edit: 'ویرایش',
         delete: 'حذف',
         createdBy: 'ایجاد شده در',
+        level: 'سطح',
+        category: 'دسته‌بندی',
         tabs: {
             details: 'جزئیات دوره',
             materials: 'محتوای آموزشی',
@@ -551,6 +631,11 @@ export const translations: Translations = {
         save: 'ذخیره تغییرات',
         saving: 'در حال ذخیره...',
         uploading: 'در حال بارگذاری فایل‌ها...',
+    },
+    levels: {
+      Beginner: 'مقدماتی',
+      Intermediate: 'متوسط',
+      Advanced: 'پیشرفته',
     },
     learningMaterials: {
         title: 'محتوای آموزشی',
@@ -589,6 +674,10 @@ export const translations: Translations = {
         empty: 'هنوز هیچ آزمونی برای این دوره ایجاد نشده است.',
         accessDenied: 'برای مشاهده آزمون‌ها، ابتدا باید در این دوره ثبت‌نام کنید.',
         fetchError: 'امکان بارگیری آزمون‌ها وجود ندارد.',
+        gamificationToast: {
+            title: 'تبریک!',
+            description: 'شما 10 امتیاز و نشان "نمره برتر" را کسب کردید!',
+        }
     },
     createExamPage: {
         title: 'ایجاد آزمون جدید',
@@ -646,6 +735,7 @@ export const translations: Translations = {
         statusSubmitted: 'ارسال شده',
         statusSubmittedLate: 'ارسال با تاخیر',
         statusMissed: 'مهلت تمام شده',
+        statusNotSubmitted: 'ارسال نشده',
         empty: 'هنوز هیچ تکلیفی برای این دوره ایجاد نشده است.',
         accessDenied: 'برای مشاهده تکالیف، ابتدا باید در این دوره ثبت‌نام کنید.',
         fetchError: 'امکان بارگیری تکالیف وجود ندارد.',

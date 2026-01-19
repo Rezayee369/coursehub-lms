@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { collection, getDocs, query, where, orderBy, addDoc, serverTimestamp, setDoc, doc } from 'firebase/firestore';
+import { collection, getDocs, query, where, addDoc, serverTimestamp, setDoc, doc, orderBy } from 'firebase/firestore';
 import { db, storage } from '@/lib/firebase';
 import { ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
 import { useAuth } from '@/hooks/use-auth';
@@ -79,7 +79,7 @@ export default function InstructorDashboard() {
     });
   };
 
-  const handleCreateCourse = async (data: { title: string; description: string; coverImage: File; }) => {
+  const handleCreateCourse = async (data: { title: string; description: string; category: string; level: 'Beginner' | 'Intermediate' | 'Advanced'; coverImage: File; }) => {
     if (!user || !profile) {
       toast({
         variant: 'destructive',
@@ -102,6 +102,8 @@ export default function InstructorDashboard() {
       await setDoc(courseDocRef, {
         title: data.title,
         description: data.description,
+        category: data.category,
+        level: data.level,
         instructorId: user.uid,
         instructorName: profile.email,
         createdAt: serverTimestamp(),

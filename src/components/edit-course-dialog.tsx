@@ -26,22 +26,35 @@ import { Textarea } from '@/components/ui/textarea';
 import type { Course } from '@/lib/types';
 import { Progress } from './ui/progress';
 import { Label } from '@/components/ui/label';
+import { useTranslation } from '@/providers/language-provider';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 
 const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
 
-const formSchema = z.object({
-  title: z.string().min(5, 'عنوان باید حداقل 5 کاراکتر باشد.'),
-  description: z.string().min(20, 'توضیحات باید حداقل 20 کاراکتر باشد.'),
+const formSchemaFactory = (t: (key: any) => string) => z.object({
+  title: z.string().min(5, t('instructorDashboard.createCourseDialog.validation.title')),
+  description: z.string().min(20, t('instructorDashboard.createCourseDialog.validation.description')),
+  category: z.string().min(1, t('instructorDashboard.createCourseDialog.validation.category')),
+  level: z.enum(['Beginner', 'Intermediate', 'Advanced'], {
+    required_error: t('instructorDashboard.createCourseDialog.validation.level'),
+  }),
   coverImage: z
     .instanceof(File)
     .optional()
     .refine(
       (file) => !file || ACCEPTED_IMAGE_TYPES.includes(file.type),
-      ".jpg, .jpeg, .png and .webp files are accepted."
+      t('instructorDashboard.createCourseDialog.validation.imageType')
     ),
 });
 
-type FormData = z.infer<typeof formSchema>;
+
+type FormData = z.infer<ReturnType<typeof formSchemaFactory>>;
 
 interface EditCourseDialogProps {
   open: boolean;
@@ -58,6 +71,8 @@ export default function EditCourseDialog({
   course,
   uploadProgress,
 }: EditCourseDialogProps) {
+  const { t } = useTranslation();
+  const formSchema = formSchemaFactory(t);
   const isSubmitting = uploadProgress !== null;
 
   const form = useForm<FormData>({
@@ -65,6 +80,8 @@ export default function EditCourseDialog({
     defaultValues: {
       title: course.title,
       description: course.description,
+      category: course.category,
+      level: course.level,
     },
   });
   
@@ -73,6 +90,8 @@ export default function EditCourseDialog({
       form.reset({
         title: course.title,
         description: course.description,
+        category: course.category,
+        level: course.level,
       });
     }
   }, [course, form, open]);
@@ -87,6 +106,8 @@ export default function EditCourseDialog({
     const changedValues: Partial<FormData> = {};
     if (values.title !== course.title) changedValues.title = values.title;
     if (values.description !== course.description) changedValues.description = values.description;
+    if (values.category !== course.category) changedValues.category = values.category;
+    if (values.level !== course.level) changedValues.level = values.level;
     if (values.coverImage) changedValues.coverImage = values.coverImage;
 
     if(Object.keys(changedValues).length > 0) {
@@ -100,9 +121,9 @@ export default function EditCourseDialog({
     <Dialog open={open} onOpenChange={(isOpen) => { if (!isSubmitting) onOpenChange(isOpen)}}>
       <DialogContent className="sm:max-w-[480px]">
         <DialogHeader>
-          <DialogTitle className="text-2xl">ویرایش دوره</DialogTitle>
+          <DialogTitle className="text-2xl">{t('editCourseDialog.title')}</DialogTitle>
           <DialogDescription>
-            جزئیات دوره خود را در زیر به‌روزرسانی کنید.
+            {t('editCourseDialog.description')}
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
@@ -112,9 +133,9 @@ export default function EditCourseDialog({
               name="title"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>عنوان دوره</FormLabel>
+                  <FormLabel>{t('instructorDashboard.createCourseDialog.courseTitle')}</FormLabel>
                   <FormControl>
-                    <Input placeholder="مثلاً: مقدمه‌ای بر توسعه وب" {...field} disabled={isSubmitting} />
+                    <Input placeholder={t('instructorDashboard.createCourseDialog.courseTitlePlaceholder')} {...field} disabled={isSubmitting} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -125,10 +146,10 @@ export default function EditCourseDialog({
               name="description"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>توضیحات دوره</FormLabel>
+                  <FormLabel>{t('instructorDashboard.createCourseDialog.courseDescription')}</FormLabel>
                   <FormControl>
                     <Textarea
-                      placeholder="دوره خود را در چند جمله توصیف کنید..."
+                      placeholder={t('instructorDashboard.createCourseDialog.courseDescriptionPlaceholder')}
                       className="min-h-[120px]"
                       {...field}
                       disabled={isSubmitting}
@@ -138,12 +159,49 @@ export default function EditCourseDialog({
                 </FormItem>
               )}
             />
+            <div className="grid grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
+                name="category"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t('instructorDashboard.createCourseDialog.courseCategory')}</FormLabel>
+                    <FormControl>
+                      <Input placeholder={t('instructorDashboard.createCourseDialog.courseCategoryPlaceholder')} {...field} disabled={isSubmitting} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="level"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t('instructorDashboard.createCourseDialog.courseLevel')}</FormLabel>
+                    <Select onValueChange={field.onChange} defaultValue={field.value} disabled={isSubmitting} dir='rtl'>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder={t('instructorDashboard.createCourseDialog.selectLevel')} />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="Beginner">{t('levels.Beginner')}</SelectItem>
+                        <SelectItem value="Intermediate">{t('levels.Intermediate')}</SelectItem>
+                        <SelectItem value="Advanced">{t('levels.Advanced')}</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
             <FormField
                 control={form.control}
                 name="coverImage"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>تصویر کاور جدید (اختیاری)</FormLabel>
+                    <FormLabel>{t('editCourseDialog.newCoverImage')}</FormLabel>
                     <FormControl>
                       <Input type="file" accept="image/*" onChange={(e) => handleFileChange(e, field)} disabled={isSubmitting} />
                     </FormControl>
@@ -154,7 +212,7 @@ export default function EditCourseDialog({
             
              {isSubmitting && (
                 <div className="space-y-2">
-                    <Label>در حال بارگذاری فایل‌ها...</Label>
+                    <Label>{t('editCourseDialog.uploading')}</Label>
                     <Progress value={uploadProgress} />
                     <p className="text-sm text-muted-foreground text-center">{Math.round(uploadProgress ?? 0)}%</p>
                 </div>
@@ -162,10 +220,10 @@ export default function EditCourseDialog({
 
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={isSubmitting}>
-                انصراف
+                {t('instructorDashboard.createCourseDialog.cancel')}
               </Button>
               <Button type="submit" disabled={isSubmitting}>
-                {isSubmitting ? "در حال ذخیره..." : "ذخیره تغییرات"}
+                {isSubmitting ? t('editCourseDialog.saving') : t('editCourseDialog.save')}
               </Button>
             </DialogFooter>
           </form>

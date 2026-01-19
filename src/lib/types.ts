@@ -8,6 +8,8 @@ export interface UserProfile {
   role: UserRole;
   createdAt: Timestamp;
   enrolledCourses?: string[];
+  points?: number;
+  badges?: string[];
 }
 
 export interface Course {
@@ -18,6 +20,8 @@ export interface Course {
   instructorName: string;
   createdAt: Timestamp;
   coverImageUrl: string;
+  level: 'Beginner' | 'Intermediate' | 'Advanced';
+  category: string;
 }
 
 export interface LearningMaterial {
