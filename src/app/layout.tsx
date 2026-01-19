@@ -37,6 +37,7 @@ export default function RootLayout({
           ptSans.variable,
           vazirmatn.variable
         )}
+        suppressHydrationWarning
       >
         <ThemeProvider
           attribute="class"
