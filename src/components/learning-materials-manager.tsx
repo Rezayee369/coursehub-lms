@@ -58,8 +58,7 @@ export default function LearningMaterialsManager({ courseId, profile, isEnrolled
 
   useEffect(() => {
     fetchMaterials();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [courseId]);
+  }, [courseId, toast, t]);
 
   const handleDelete = async (material: LearningMaterial) => {
     if (!window.confirm(`${t('learningMaterials.deleteConfirm')} "${material.name}"?`)) return;

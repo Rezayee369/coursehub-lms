@@ -69,8 +69,7 @@ export default function CourseDetailPage() {
     if (courseId) {
       fetchCourse();
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [courseId]);
+  }, [courseId, router, toast, t]);
 
   useEffect(() => {
     if (profile && course) {

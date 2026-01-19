@@ -78,8 +78,7 @@ export default function HomeworkManager({ courseId, profile, isEnrolled }: Homew
     } else {
       setLoading(false);
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [courseId, profile.uid, isInstructor, isEnrolled]);
+  }, [courseId, profile.uid, isInstructor, isEnrolled, toast, t]);
 
   const handleOpenSubmitDialog = (homework: Homework) => {
     setSelectedHomework(homework);

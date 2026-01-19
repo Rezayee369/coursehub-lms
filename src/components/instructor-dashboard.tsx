@@ -55,8 +55,7 @@ export default function InstructorDashboard() {
     if (user) {
       fetchCourses();
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user]);
+  }, [user, toast, t]);
 
   const uploadFile = (file: File, path: string): Promise<string> => {
     return new Promise((resolve, reject) => {

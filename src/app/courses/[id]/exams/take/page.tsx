@@ -81,8 +81,7 @@ export default function TakeExamPage() {
     if (examId && courseId && user) {
       fetchExam();
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [examId, courseId, user]);
+  }, [examId, courseId, user, router, toast, t]);
   
   useEffect(() => {
     if (timeLeft === null || timeLeft <= 0) return;
@@ -100,7 +99,7 @@ export default function TakeExamPage() {
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [timeLeft]);
+  }, [timeLeft, toast, t, formRef]);
 
   const formatTime = (seconds: number | null): string => {
     if (seconds === null) return '';
