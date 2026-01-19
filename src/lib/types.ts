@@ -53,3 +53,32 @@ export interface ExamResult {
   totalQuestions: number;
   submittedAt: Timestamp;
 }
+
+export interface Homework {
+    id: string;
+    courseId: string;
+    title: string;
+    description: string;
+    dueDate: Timestamp;
+    attachmentUrl?: string;
+    createdAt: Timestamp;
+}
+
+export interface HomeworkSubmission {
+    id: string;
+    homeworkId: string;
+    studentId: string;
+    courseId: string;
+    fileUrl: string;
+    submittedAt: Timestamp;
+}
+
+export type AttendanceStatus = 'present' | 'absent' | 'late';
+
+export interface AttendanceRecord {
+    id: string;
+    courseId: string;
+    studentId: string;
+    sessionDate: Timestamp;
+    status: AttendanceStatus;
+}

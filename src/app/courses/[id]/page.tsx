@@ -28,6 +28,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import EditCourseDialog from '@/components/edit-course-dialog';
 import LearningMaterialsManager from '@/components/learning-materials-manager';
 import ExamsManager from '@/components/exams-manager';
+import HomeworkManager from '@/components/homework-manager';
+import AttendanceManager from '@/components/attendance-manager';
+
 
 export default function CourseDetailPage() {
   const router = useRouter();
@@ -148,8 +151,10 @@ export default function CourseDetailPage() {
       if(data.coverImage) {
         const newCoverImagePath = `courses/${course.id}/cover-${data.coverImage.name}`;
         dataToUpdate.coverImageUrl = await uploadFile(data.coverImage, newCoverImagePath);
-        const oldCoverRef = ref(storage, course.coverImageUrl);
-        deleteObject(oldCoverRef).catch(e => console.log("Old cover image could not be deleted or did not exist", e));
+        if (course.coverImageUrl) {
+          const oldCoverRef = ref(storage, course.coverImageUrl);
+          deleteObject(oldCoverRef).catch(e => console.log("Old cover image could not be deleted or did not exist", e));
+        }
       }
       setUploadProgress(100);
       
@@ -221,10 +226,12 @@ export default function CourseDetailPage() {
       </div>
       
       <Tabs defaultValue="details" className="w-full mt-8">
-        <TabsList className="grid w-full grid-cols-3">
+        <TabsList className="grid w-full grid-cols-5">
             <TabsTrigger value="details">جزئیات دوره</TabsTrigger>
             <TabsTrigger value="materials">محتوای آموزشی</TabsTrigger>
             <TabsTrigger value="exams">آزمون‌ها</TabsTrigger>
+            <TabsTrigger value="homework">تکالیف</TabsTrigger>
+            <TabsTrigger value="attendance">حضور و غیاب</TabsTrigger>
         </TabsList>
         
         <TabsContent value="details" className="mt-6">
@@ -260,6 +267,14 @@ export default function CourseDetailPage() {
         
         <TabsContent value="exams" className="mt-6">
             {profile && <ExamsManager courseId={courseId} profile={profile} isEnrolled={isEnrolled} />}
+        </TabsContent>
+
+        <TabsContent value="homework" className="mt-6">
+            {profile && <HomeworkManager courseId={courseId} profile={profile} isEnrolled={isEnrolled} />}
+        </TabsContent>
+        
+        <TabsContent value="attendance" className="mt-6">
+            {profile && <AttendanceManager courseId={courseId} profile={profile} />}
         </TabsContent>
       </Tabs>
 
