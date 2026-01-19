@@ -1,5 +1,5 @@
 'use client';
-import { ReactNode, useEffect, useState } from 'react';
+import { ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
 import {
   SidebarProvider,
@@ -30,17 +30,6 @@ import { Separator } from '@/components/ui/separator';
 import { useTranslation } from '@/providers/language-provider';
 
 export default function DashboardLayout({ children }: { children: ReactNode }) {
-  // ✅ Hydration Guard — CRITICAL
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  if (!mounted) return null;
-  // ✅ END Guard
-
-  // ⬇️ کد قبلی تو بدون هیچ تغییری
   const { user, profile } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
