@@ -17,7 +17,7 @@ export default {
     },
     extend: {
       fontFamily: {
-        sans: ['var(--font-sans)', 'var(--font-vazirmatn)'],
+        sans: ['var(--font-sans)'],
       },
       colors: {
         background: 'hsl(var(--background))',

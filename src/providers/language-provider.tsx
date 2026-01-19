@@ -33,17 +33,6 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     document.documentElement.lang = language;
     document.documentElement.dir = language === 'fa' ? 'rtl' : 'ltr';
-    if (language === 'fa') {
-      document.documentElement.style.setProperty(
-        '--font-sans',
-        'var(--font-vazirmatn)'
-      );
-    } else {
-      document.documentElement.style.setProperty(
-        '--font-sans',
-        'var(--font-pt-sans)'
-      );
-    }
   }, [language]);
   
   const t = (key: TranslationKey): string => {
