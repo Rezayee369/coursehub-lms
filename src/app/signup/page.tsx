@@ -29,18 +29,19 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { BookOpenCheck } from 'lucide-react';
 import Link from 'next/link';
+import { useTranslation } from '@/providers/language-provider';
 
-const formSchema = z
+const formSchemaFactory = (t: any) => z
   .object({
-    email: z.string().email({ message: 'آدرس ایمیل نامعتبر است.' }),
-    password: z.string().min(6, { message: 'رمز عبور باید حداقل ۶ کاراکتر باشد.' }),
+    email: z.string().email({ message: t('signup.emailInvalid') }),
+    password: z.string().min(6, { message: t('signup.passwordMin') }),
     confirmPassword: z.string(),
     role: z.enum(['student', 'instructor'], {
-      required_error: 'شما باید یک نقش انتخاب کنید.',
+      required_error: t('signup.roleRequired'),
     }),
   })
   .refine((data) => data.password === data.confirmPassword, {
-    message: "رمزهای عبور یکسان نیستند",
+    message: t('signup.passwordMismatch'),
     path: ['confirmPassword'],
   });
 
@@ -48,6 +49,8 @@ export default function SignupPage() {
   const { toast } = useToast();
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
+  const { t } = useTranslation();
+  const formSchema = formSchemaFactory(t);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -83,15 +86,15 @@ export default function SignupPage() {
       await setDoc(doc(db, 'users', user.uid), userData);
 
       toast({
-        title: 'حساب کاربری ایجاد شد',
-        description: 'ثبت نام شما با موفقیت انجام شد.',
+        title: t('signup.toastSuccessTitle'),
+        description: t('signup.toastSuccessDescription'),
       });
       router.push('/dashboard');
     } catch (error: any) {
       toast({
         variant: 'destructive',
-        title: 'ثبت نام ناموفق',
-        description: error.message || 'خطای ناشناخته‌ای رخ داد.',
+        title: t('signup.toastErrorTitle'),
+        description: error.message || t('signup.toastErrorDescription'),
       });
     } finally {
       setIsLoading(false);
@@ -102,16 +105,16 @@ export default function SignupPage() {
     <main className="flex min-h-screen flex-col items-center justify-center p-4 bg-background">
       <div className="flex flex-col items-center justify-center mb-8 text-center">
         <Link href="/" className="flex items-center gap-2 font-bold text-xl mb-4">
-          <BookOpenCheck className="h-10 w-10 text-foreground" />
+          <BookOpenCheck className="h-10 w-10 text-primary" />
         </Link>
-        <h1 className="text-4xl font-bold tracking-tight">ایجاد حساب کاربری</h1>
-        <p className="text-muted-foreground mt-2">برای شروع یادگیری یا تدریس، همین امروز به کورس‌هاب بپیوندید.</p>
+        <h1 className="text-4xl font-bold tracking-tight">{t('signup.createAccount')}</h1>
+        <p className="text-muted-foreground mt-2">{t('signup.subtitle')}</p>
       </div>
       <Card className="w-full max-w-sm">
         <CardHeader>
-          <CardTitle className="text-2xl">ثبت نام</CardTitle>
+          <CardTitle className="text-2xl">{t('signup.title')}</CardTitle>
           <CardDescription>
-            برای ایجاد حساب کاربری، اطلاعات خود را وارد کنید.
+            {t('signup.description')}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -122,9 +125,9 @@ export default function SignupPage() {
                 name="email"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>ایمیل</FormLabel>
+                    <FormLabel>{t('signup.emailLabel')}</FormLabel>
                     <FormControl>
-                      <Input placeholder="name@example.com" {...field} disabled={isLoading} />
+                      <Input placeholder={t('signup.emailPlaceholder')} {...field} disabled={isLoading} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -135,9 +138,9 @@ export default function SignupPage() {
                 name="password"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>رمز عبور</FormLabel>
+                    <FormLabel>{t('signup.passwordLabel')}</FormLabel>
                     <FormControl>
-                      <Input type="password" placeholder="••••••••" {...field} disabled={isLoading} />
+                      <Input type="password" placeholder={t('signup.passwordPlaceholder')} {...field} disabled={isLoading} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -148,9 +151,9 @@ export default function SignupPage() {
                 name="confirmPassword"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>تکرار رمز عبور</FormLabel>
+                    <FormLabel>{t('signup.confirmPasswordLabel')}</FormLabel>
                     <FormControl>
-                      <Input type="password" placeholder="••••••••" {...field} disabled={isLoading} />
+                      <Input type="password" placeholder={t('signup.confirmPasswordPlaceholder')} {...field} disabled={isLoading} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -161,26 +164,26 @@ export default function SignupPage() {
                 name="role"
                 render={({ field }) => (
                   <FormItem className="space-y-3">
-                    <FormLabel>من یک ... هستم</FormLabel>
+                    <FormLabel>{t('signup.roleLabel')}</FormLabel>
                     <FormControl>
                       <RadioGroup
                         onValueChange={field.onChange}
                         defaultValue={field.value}
-                        className="flex space-x-4"
+                        className="flex gap-4"
                         dir="ltr"
                         disabled={isLoading}
                       >
-                        <FormItem className="flex items-center space-x-3 space-y-0">
+                        <FormItem className="flex items-center gap-x-3 space-y-0">
                           <FormControl>
                             <RadioGroupItem value="student" />
                           </FormControl>
-                          <FormLabel className="font-normal">دانشجو</FormLabel>
+                          <FormLabel className="font-normal">{t('signup.roleStudent')}</FormLabel>
                         </FormItem>
-                        <FormItem className="flex items-center space-x-3 space-y-0">
+                        <FormItem className="flex items-center gap-x-3 space-y-0">
                           <FormControl>
                             <RadioGroupItem value="instructor" />
                           </FormControl>
-                          <FormLabel className="font-normal">استاد</FormLabel>
+                          <FormLabel className="font-normal">{t('signup.roleInstructor')}</FormLabel>
                         </FormItem>
                       </RadioGroup>
                     </FormControl>
@@ -189,14 +192,14 @@ export default function SignupPage() {
                 )}
               />
               <Button type="submit" className="w-full" disabled={isLoading}>
-                {isLoading ? "در حال ایجاد حساب..." : "ایجاد حساب"}
+                {isLoading ? t('signup.loadingButton') : t('signup.button')}
               </Button>
             </form>
           </Form>
           <div className="mt-4 text-center text-sm">
-            قبلاً ثبت‌نام کرده‌اید؟{' '}
-            <Link href="/login" className="underline font-medium hover:text-foreground/80">
-              وارد شوید
+            {t('signup.haveAccount')}{' '}
+            <Link href="/login" className="underline font-medium text-primary hover:text-primary/80">
+              {t('signup.loginLink')}
             </Link>
           </div>
         </CardContent>

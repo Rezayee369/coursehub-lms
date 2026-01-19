@@ -17,14 +17,14 @@ interface CourseCardProps {
 export default function CourseCard({ course }: CourseCardProps) {
   return (
     <Link href={`/courses/${course.id}`} className="block h-full group">
-      <Card className="flex flex-col overflow-hidden h-full transition-all duration-300 group-hover:-translate-y-1 group-hover:shadow-xl">
-        <div className="relative w-full h-48 bg-muted overflow-hidden">
+      <Card className="flex flex-col overflow-hidden h-full transition-all duration-300 hover:shadow-xl hover:-translate-y-1">
+        <div className="relative w-full aspect-video bg-muted overflow-hidden">
           {course.coverImageUrl ? (
             <Image
               src={course.coverImageUrl}
               alt={course.title}
               fill
-              className="object-cover transition-transform duration-300 group-hover:scale-105"
+              className="object-cover transition-transform duration-500 group-hover:scale-105"
             />
           ) : (
             <div className="w-full h-full flex items-center justify-center">
@@ -32,11 +32,11 @@ export default function CourseCard({ course }: CourseCardProps) {
             </div>
           )}
         </div>
-        <CardHeader>
+        <CardHeader className="flex-1">
           <CardTitle className="line-clamp-2 text-xl">{course.title}</CardTitle>
           <CardDescription className="line-clamp-3 h-[60px] pt-2">{course.description}</CardDescription>
         </CardHeader>
-        <CardFooter className="mt-auto">
+        <CardFooter>
           <div className="flex items-center text-sm text-muted-foreground">
             <User className="ml-2 h-4 w-4" />
             <span>{course.instructorName}</span>

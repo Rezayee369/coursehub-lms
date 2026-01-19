@@ -30,14 +30,14 @@ export default function InstructorDashboard() {
       const coursesCollection = collection(db, 'courses');
       const q = query(
         coursesCollection,
-        where('instructorId', '==', user.uid)
+        where('instructorId', '==', user.uid),
+        orderBy('createdAt', 'desc')
       );
       const courseSnapshot = await getDocs(q);
       const coursesList = courseSnapshot.docs.map(doc => ({
         id: doc.id,
         ...doc.data(),
       })) as Course[];
-      coursesList.sort((a,b) => b.createdAt.toMillis() - a.createdAt.toMillis());
       setCourses(coursesList);
     } catch (error) {
       console.error('Error fetching courses:', error);
@@ -121,7 +121,7 @@ export default function InstructorDashboard() {
       toast({
         variant: 'destructive',
         title: t('instructorDashboard.toastCreateErrorTitle'),
-        description: error.message || 'خطای غیرمنتظره‌ای رخ داد.',
+        description: error.message || 'An unexpected error occurred.',
       });
     } finally {
         setUploadProgress(null);
@@ -162,12 +162,15 @@ export default function InstructorDashboard() {
           ))}
         </div>
       ) : (
-        <div className="flex flex-col items-center justify-center text-center py-16 bg-card rounded-lg border-2 border-dashed">
+        <div className="flex flex-col items-center justify-center text-center py-16 bg-card rounded-lg border-2 border-dashed border-muted">
             <BookHeart className="w-16 h-16 text-muted-foreground mb-4" />
           <h3 className="text-2xl font-semibold tracking-tight">{t('instructorDashboard.emptyTitle')}</h3>
           <p className="text-muted-foreground mt-2 max-w-sm">
             {t('instructorDashboard.emptyDescription')}
           </p>
+           <Button onClick={() => setIsDialogOpen(true)} className="mt-6">
+            <PlusCircle className="ml-2 h-4 w-4" /> {t('instructorDashboard.createCourse')}
+          </Button>
         </div>
       )}
     </div>

@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Vazirmatn, PT_Sans } from 'next/font/google';
+import { PT_Sans, Vazirmatn } from 'next/font/google';
 import './globals.css';
 import { AuthProvider } from '@/providers/auth-provider';
 import { Toaster } from '@/components/ui/toaster';
@@ -7,21 +7,21 @@ import { cn } from '@/lib/utils';
 import { ThemeProvider } from '@/providers/theme-provider';
 import { LanguageProvider } from '@/providers/language-provider';
 
-const vazirmatn = Vazirmatn({
-  subsets: ['arabic', 'latin'],
-  weight: ['400', '700'],
-  variable: '--font-vazirmatn',
-});
-
 const ptSans = PT_Sans({
   subsets: ['latin'],
   weight: ['400', '700'],
   variable: '--font-pt-sans',
 });
 
+const vazirmatn = Vazirmatn({
+  subsets: ['arabic', 'latin'],
+  weight: ['400', '700'],
+  variable: '--font-vazirmatn',
+});
+
 export const metadata: Metadata = {
-  title: 'کورس‌هاب - پلتفرم آموزش آنلاین',
-  description: 'یک پلتفرم آموزشی مدرن برای دانشجویان و اساتید',
+  title: 'CourseHub - Modern Learning Platform',
+  description: 'A modern learning platform for students and instructors.',
 };
 
 export default function RootLayout({
@@ -30,14 +30,13 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="fa" dir="rtl" suppressHydrationWarning>
+    <html lang="en" suppressHydrationWarning>
       <body
         className={cn(
-          'min-h-screen font-sans antialiased',
-          vazirmatn.variable,
-          ptSans.variable
+          'min-h-screen bg-background font-sans antialiased',
+          ptSans.variable,
+          vazirmatn.variable
         )}
-        suppressHydrationWarning
       >
         <ThemeProvider
           attribute="class"

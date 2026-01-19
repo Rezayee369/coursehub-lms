@@ -7,10 +7,12 @@ import AdminDashboard from '@/components/admin-dashboard';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
+import { useTranslation } from '@/providers/language-provider';
 
 export default function DashboardPage() {
   const { profile, loading, user } = useAuth();
   const router = useRouter();
+  const { t } = useTranslation();
 
   useEffect(() => {
     if (!loading && !user) {
@@ -34,7 +36,7 @@ export default function DashboardPage() {
   if (!profile) {
     return (
        <div className="flex items-center justify-center h-full">
-         <p>Could not load user profile. Please try logging in again.</p>
+         <p>{t('dashboard.profileError')}</p>
        </div>
     );
   }

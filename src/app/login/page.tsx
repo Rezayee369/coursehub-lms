@@ -11,10 +11,12 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { BookOpenCheck } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useTranslation } from "@/providers/language-provider";
 
 export default function LoginPage() {
   const router = useRouter();
   const { toast } = useToast();
+  const { t } = useTranslation();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -30,8 +32,8 @@ export default function LoginPage() {
     } catch (err: any) {
       toast({
         variant: "destructive",
-        title: "ورود ناموفق",
-        description: "ایمیل یا رمز عبور نامعتبر است. لطفاً دوباره تلاش کنید.",
+        title: t('login.toastErrorTitle'),
+        description: t('login.toastErrorDescription'),
       });
     } finally {
       setIsLoading(false);
@@ -42,26 +44,26 @@ export default function LoginPage() {
     <main className="flex min-h-screen flex-col items-center justify-center p-4">
        <div className="flex flex-col items-center justify-center mb-8 text-center">
          <Link href="/" className="flex items-center gap-2 font-bold text-xl mb-4">
-            <BookOpenCheck className="h-10 w-10 text-foreground" />
+            <BookOpenCheck className="h-10 w-10 text-primary" />
          </Link>
-        <h1 className="text-4xl font-bold tracking-tight">خوش آمدید</h1>
-        <p className="text-muted-foreground mt-2">برای ادامه سفر یادگیری خود وارد شوید</p>
+        <h1 className="text-4xl font-bold tracking-tight">{t('login.welcome')}</h1>
+        <p className="text-muted-foreground mt-2">{t('login.subtitle')}</p>
       </div>
       <Card className="w-full max-w-sm">
         <CardHeader>
-          <CardTitle className="text-2xl">ورود به حساب کاربری</CardTitle>
+          <CardTitle className="text-2xl">{t('login.title')}</CardTitle>
           <CardDescription>
-            برای دسترسی به حساب خود، اطلاعات خود را وارد کنید.
+           {t('login.description')}
           </CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="email">ایمیل</Label>
+              <Label htmlFor="email">{t('login.emailLabel')}</Label>
               <Input
                 id="email"
                 type="email"
-                placeholder="you@example.com"
+                placeholder={t('login.emailPlaceholder')}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
@@ -69,11 +71,11 @@ export default function LoginPage() {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="password">رمز عبور</Label>
+              <Label htmlFor="password">{t('login.passwordLabel')}</Label>
               <Input
                 id="password"
                 type="password"
-                placeholder="••••••••"
+                placeholder={t('login.passwordPlaceholder')}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
@@ -85,13 +87,13 @@ export default function LoginPage() {
               className="w-full"
               disabled={isLoading}
             >
-              {isLoading ? "در حال ورود..." : "ورود"}
+              {isLoading ? t('login.loadingButton') : t('login.button')}
             </Button>
           </form>
            <div className="mt-4 text-center text-sm">
-            حساب کاربری ندارید؟{' '}
-            <Link href="/signup" className="underline font-medium hover:text-foreground/80">
-              ثبت نام کنید
+            {t('login.noAccount')}{' '}
+            <Link href="/signup" className="underline font-medium text-primary hover:text-primary/80">
+              {t('login.signupLink')}
             </Link>
           </div>
         </CardContent>

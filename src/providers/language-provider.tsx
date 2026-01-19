@@ -16,7 +16,7 @@ const LanguageContext = createContext<LanguageContextType | undefined>(
 );
 
 export function LanguageProvider({ children }: { children: React.ReactNode }) {
-  const [language, setLanguageState] = useState<Language>('fa');
+  const [language, setLanguageState] = useState<Language>('en');
 
   useEffect(() => {
     const storedLang = localStorage.getItem('language') as Language | null;

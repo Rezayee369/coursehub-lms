@@ -154,7 +154,7 @@ export default function CreateCourseDialog({
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>{t('instructorDashboard.createCourseDialog.courseLevel')}</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value} disabled={isSubmitting} dir='rtl'>
+                    <Select onValueChange={field.onChange} defaultValue={field.value} disabled={isSubmitting} dir={document.documentElement.dir === 'rtl' ? 'rtl' : 'ltr'}>
                       <FormControl>
                         <SelectTrigger>
                           <SelectValue placeholder={t('instructorDashboard.createCourseDialog.selectLevel')} />
