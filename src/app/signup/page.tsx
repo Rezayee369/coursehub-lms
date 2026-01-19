@@ -27,7 +27,7 @@ import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { auth, db } from '@/lib/firebase';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { Loader2, BookOpenCheck } from 'lucide-react';
+import { BookOpenCheck } from 'lucide-react';
 import Link from 'next/link';
 
 const formSchema = z
@@ -182,8 +182,7 @@ export default function SignupPage() {
                 )}
               />
               <Button type="submit" className="w-full" disabled={isLoading}>
-                {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                Create Account
+                {isLoading ? "Creating Account..." : "Create Account"}
               </Button>
             </form>
           </Form>
