@@ -24,8 +24,9 @@ import {
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, Sparkles } from 'lucide-react';
 import { generateCourseDescription } from '@/ai/flows/generate-course-description';
+import { Loader2, Sparkles } from 'lucide-react';
+
 
 const formSchema = z.object({
   title: z.string().min(5, 'Title must be at least 5 characters long.'),
@@ -56,7 +57,7 @@ export default function CreateCourseDialog({
       description: '',
     },
   });
-
+  
   const handleGenerateDescription = async () => {
     const title = form.getValues('title');
     if (!title) {
@@ -80,6 +81,7 @@ export default function CreateCourseDialog({
       setIsGenerating(false);
     }
   };
+
 
   async function onSubmit(values: FormData) {
     setIsSubmitting(true);
@@ -118,7 +120,7 @@ export default function CreateCourseDialog({
               )}
             />
             <div className="space-y-2">
-              <div className="flex items-center justify-between">
+               <div className="flex items-center justify-between">
                 <FormLabel htmlFor="description">Course Description</FormLabel>
                 <Button
                   type="button"
@@ -159,8 +161,7 @@ export default function CreateCourseDialog({
                 Cancel
               </Button>
               <Button type="submit" disabled={isSubmitting}>
-                {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                Create Course
+                {isSubmitting ? "Creating Course..." : "Create Course"}
               </Button>
             </DialogFooter>
           </form>
