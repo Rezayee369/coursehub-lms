@@ -3,6 +3,7 @@ import { PT_Sans, Vazirmatn } from 'next/font/google';
 import './globals.css';
 import { cn } from '@/lib/utils';
 import ClientShell from '@/components/client-shell';
+import { Toaster } from '@/components/ui/toaster';
 
 const ptSans = PT_Sans({
   subsets: ['latin'],
@@ -30,6 +31,7 @@ export default function RootLayout({
     <html lang="en" className={cn(ptSans.variable, vazirmatn.variable)} suppressHydrationWarning>
       <body>
         <ClientShell>{children}</ClientShell>
+        <Toaster />
       </body>
     </html>
   );
