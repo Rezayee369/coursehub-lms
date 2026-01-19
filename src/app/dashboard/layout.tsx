@@ -1,12 +1,12 @@
 'use client';
 import { ReactNode } from 'react';
+import { usePathname } from 'next/navigation';
 import {
   SidebarProvider,
   Sidebar,
   SidebarHeader,
   SidebarContent,
   SidebarFooter,
-  SidebarTrigger,
   SidebarMenu,
   SidebarMenuItem,
   SidebarMenuButton,
@@ -16,6 +16,7 @@ import {
   BookOpenCheck,
   LayoutGrid,
   LogOut,
+  Shield,
 } from 'lucide-react';
 import Header from '@/components/header';
 import { useAuth } from '@/hooks/use-auth';
@@ -29,6 +30,7 @@ import { Separator } from '@/components/ui/separator';
 export default function DashboardLayout({ children }: { children: ReactNode }) {
   const { user, profile } = useAuth();
   const router = useRouter();
+  const pathname = usePathname();
   const { toast } = useToast();
 
   const handleLogout = async () => {
@@ -60,11 +62,19 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
         <SidebarContent>
           <SidebarMenu>
             <SidebarMenuItem>
-              <SidebarMenuButton href="/dashboard" isActive>
+              <SidebarMenuButton href="/dashboard" isActive={pathname.startsWith('/dashboard')}>
                 <LayoutGrid />
                 Dashboard
               </SidebarMenuButton>
             </SidebarMenuItem>
+            {profile?.role === 'admin' && (
+              <SidebarMenuItem>
+                <SidebarMenuButton href="/dashboard" isActive={false}>
+                  <Shield />
+                  Admin
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            )}
           </SidebarMenu>
         </SidebarContent>
         <SidebarFooter>
@@ -75,7 +85,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
                   <AvatarImage src={user?.photoURL ?? undefined} />
                   <AvatarFallback>{profile.email.charAt(0).toUpperCase()}</AvatarFallback>
                 </Avatar>
-                <div className="flex flex-col">
+                <div className="flex flex-col overflow-hidden">
                   <span className='text-sm font-medium text-foreground truncate'>{profile.email}</span>
                   <span className='text-xs text-muted-foreground capitalize'>{profile.role}</span>
                 </div>

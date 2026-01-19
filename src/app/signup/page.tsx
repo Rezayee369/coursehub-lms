@@ -69,12 +69,18 @@ export default function SignupPage() {
       );
       const user = userCredential.user;
 
-      await setDoc(doc(db, 'users', user.uid), {
+      const userData: any = {
         uid: user.uid,
         email: user.email,
         role: values.role,
         createdAt: serverTimestamp(),
-      });
+      };
+
+      if (values.role === 'student') {
+        userData.enrolledCourses = [];
+      }
+
+      await setDoc(doc(db, 'users', user.uid), userData);
 
       toast({
         title: 'Account Created',
@@ -93,13 +99,13 @@ export default function SignupPage() {
   }
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center p-4">
+    <main className="flex min-h-screen flex-col items-center justify-center p-4 bg-background">
       <div className="flex flex-col items-center justify-center mb-8 text-center">
-         <Link href="/" className="flex items-center gap-2 font-bold text-xl mb-4">
-            <BookOpenCheck className="h-10 w-10 text-foreground" />
-         </Link>
+        <Link href="/" className="flex items-center gap-2 font-bold text-xl mb-4">
+          <BookOpenCheck className="h-10 w-10 text-foreground" />
+        </Link>
         <h1 className="text-4xl font-bold tracking-tight">Create an Account</h1>
-        <p className="text-muted-foreground mt-2">Join CourseHub today to start learning or teaching</p>
+        <p className="text-muted-foreground mt-2">Join CourseHub today to start learning or teaching.</p>
       </div>
       <Card className="w-full max-w-sm">
         <CardHeader>
