@@ -19,6 +19,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { Alert, AlertDescription, AlertTitle } from './ui/alert';
+import { useTranslation } from '@/providers/language-provider';
 
 interface LearningMaterialsManagerProps {
   courseId: string;
@@ -32,6 +33,7 @@ export default function LearningMaterialsManager({ courseId, profile, isEnrolled
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [selectedVideo, setSelectedVideo] = useState<LearningMaterial | null>(null);
   const { toast } = useToast();
+  const { t } = useTranslation();
 
   const isInstructor = profile.role === 'instructor';
 
@@ -40,15 +42,15 @@ export default function LearningMaterialsManager({ courseId, profile, isEnrolled
     try {
       const q = query(
         collection(db, 'learningMaterials'),
-        where('courseId', '==', courseId),
-        orderBy('createdAt', 'asc')
+        where('courseId', '==', courseId)
       );
       const querySnapshot = await getDocs(q);
       const materialsList = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as LearningMaterial[];
+      materialsList.sort((a, b) => a.createdAt.toMillis() - b.createdAt.toMillis());
       setMaterials(materialsList);
     } catch (error) {
       console.error("Error fetching materials:", error);
-      toast({ variant: 'destructive', title: 'خطا', description: 'امکان بارگیری محتوای آموزشی وجود ندارد.' });
+      toast({ variant: 'destructive', title: t('toast.error'), description: t('learningMaterials.toast.fetchError') });
     } finally {
       setLoading(false);
     }
@@ -60,7 +62,7 @@ export default function LearningMaterialsManager({ courseId, profile, isEnrolled
   }, [courseId]);
 
   const handleDelete = async (material: LearningMaterial) => {
-    if (!window.confirm(`آیا از حذف فایل "${material.name}" مطمئن هستید؟`)) return;
+    if (!window.confirm(`${t('learningMaterials.deleteConfirm')} "${material.name}"?`)) return;
 
     try {
       // Delete file from storage
@@ -69,10 +71,10 @@ export default function LearningMaterialsManager({ courseId, profile, isEnrolled
       // Delete document from firestore
       await deleteDoc(doc(db, 'learningMaterials', material.id));
       setMaterials(materials.filter(m => m.id !== material.id));
-      toast({ title: 'فایل حذف شد', description: 'فایل آموزشی با موفقیت حذف شد.' });
+      toast({ title: t('toast.success'), description: t('learningMaterials.toast.deleteSuccess') });
     } catch (error) {
       console.error("Error deleting material:", error);
-      toast({ variant: 'destructive', title: 'خطا', description: 'امکان حذف فایل وجود ندارد.' });
+      toast({ variant: 'destructive', title: t('toast.error'), description: t('learningMaterials.toast.deleteError') });
     }
   };
 
@@ -83,9 +85,9 @@ export default function LearningMaterialsManager({ courseId, profile, isEnrolled
   if (!isInstructor && !isEnrolled) {
      return (
        <Alert>
-         <AlertTitle>دسترسی محدود</AlertTitle>
+         <AlertTitle>{t('toast.accessDenied')}</AlertTitle>
          <AlertDescription>
-           برای مشاهده محتوای آموزشی، ابتدا باید در این دوره ثبت‌نام کنید.
+           {t('learningMaterials.accessDenied')}
          </AlertDescription>
        </Alert>
      );
@@ -97,7 +99,7 @@ export default function LearningMaterialsManager({ courseId, profile, isEnrolled
         <div className="flex justify-end">
           <Button onClick={() => setIsDialogOpen(true)}>
             <PlusCircle className="ml-2 h-4 w-4" />
-            افزودن فایل آموزشی
+            {t('learningMaterials.add')}
           </Button>
           <CreateMaterialDialog
             open={isDialogOpen}
@@ -113,20 +115,20 @@ export default function LearningMaterialsManager({ courseId, profile, isEnrolled
             <h3 className="text-xl font-semibold">{selectedVideo.name}</h3>
             <video key={selectedVideo.id} controls className="w-full aspect-video rounded-lg bg-black">
                 <source src={selectedVideo.url} type={selectedVideo.fileType} />
-                مرورگر شما از تگ ویدیو پشتیبانی نمی‌کند.
+                {t('videoNotSupported')}
             </video>
         </div>
       )}
 
       {materials.length === 0 ? (
-        <p className="text-muted-foreground text-center py-8">هنوز هیچ فایل آموزشی برای این دوره بارگذاری نشده است.</p>
+        <p className="text-muted-foreground text-center py-8">{t('learningMaterials.empty')}</p>
       ) : (
         <div className="border rounded-lg">
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>نام فایل</TableHead>
-                <TableHead className="w-[120px]">عملیات</TableHead>
+                <TableHead>{t('learningMaterials.dialog.name')}</TableHead>
+                <TableHead className="w-[120px]">{t('actions')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -146,13 +148,13 @@ export default function LearningMaterialsManager({ courseId, profile, isEnrolled
                         <>
                           {material.fileType.startsWith('video') ? (
                             <Button variant="outline" size="sm" onClick={() => setSelectedVideo(material)}>
-                              پخش
+                              {t('learningMaterials.play')}
                             </Button>
                           ) : (
                             <Button variant="outline" size="sm" asChild>
                               <a href={material.url} target="_blank" rel="noopener noreferrer">
                                 <Download className="ml-2 h-4 w-4" />
-                                دانلود
+                                {t('learningMaterials.download')}
                               </a>
                             </Button>
                           )}

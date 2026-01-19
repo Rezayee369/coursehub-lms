@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/table"
 import { Alert, AlertDescription, AlertTitle } from './ui/alert';
 import { Badge } from './ui/badge';
+import { useTranslation } from '@/providers/language-provider';
 
 interface ExamsManagerProps {
   courseId: string;
@@ -31,6 +32,7 @@ export default function ExamsManager({ courseId, profile, isEnrolled }: ExamsMan
   const [results, setResults] = useState<Record<string, ExamResult>>({});
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
+  const { t } = useTranslation();
 
   const isInstructor = profile.role === 'instructor';
 
@@ -41,11 +43,11 @@ export default function ExamsManager({ courseId, profile, isEnrolled }: ExamsMan
         // Fetch exams
         const examsQuery = query(
           collection(db, 'exams'),
-          where('courseId', '==', courseId),
-          orderBy('createdAt', 'desc')
+          where('courseId', '==', courseId)
         );
         const examsSnapshot = await getDocs(examsQuery);
         const examsList = examsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as Exam[];
+        examsList.sort((a,b) => b.createdAt.toMillis() - a.createdAt.toMillis());
         setExams(examsList);
 
         // Fetch student results for these exams
@@ -66,7 +68,7 @@ export default function ExamsManager({ courseId, profile, isEnrolled }: ExamsMan
         }
       } catch (error) {
         console.error("Error fetching exams data:", error);
-        toast({ variant: 'destructive', title: 'خطا', description: 'امکان بارگیری آزمون‌ها وجود ندارد.' });
+        toast({ variant: 'destructive', title: t('toast.error'), description: t('exams.fetchError') });
       } finally {
         setLoading(false);
       }
@@ -82,9 +84,9 @@ export default function ExamsManager({ courseId, profile, isEnrolled }: ExamsMan
   if (!isInstructor && !isEnrolled) {
     return (
       <Alert>
-        <AlertTitle>دسترسی محدود</AlertTitle>
+        <AlertTitle>{t('toast.accessDenied')}</AlertTitle>
         <AlertDescription>
-          برای مشاهده آزمون‌ها، ابتدا باید در این دوره ثبت‌نام کنید.
+          {t('exams.accessDenied')}
         </AlertDescription>
       </Alert>
     );
@@ -97,21 +99,21 @@ export default function ExamsManager({ courseId, profile, isEnrolled }: ExamsMan
           <Button asChild>
             <Link href={`/courses/${courseId}/exams/create`}>
               <PlusCircle className="ml-2 h-4 w-4" />
-              ایجاد آزمون جدید
+              {t('exams.create')}
             </Link>
           </Button>
         </div>
       )}
 
       {exams.length === 0 ? (
-        <p className="text-muted-foreground text-center py-8">هنوز هیچ آزمونی برای این دوره ایجاد نشده است.</p>
+        <p className="text-muted-foreground text-center py-8">{t('exams.empty')}</p>
       ) : (
         <div className="border rounded-lg">
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>عنوان آزمون</TableHead>
-                <TableHead className="w-[200px] text-left">وضعیت / عملیات</TableHead>
+                <TableHead>{t('exams.title')}</TableHead>
+                <TableHead className="w-[200px] text-left">{t('exams.status')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -124,16 +126,16 @@ export default function ExamsManager({ courseId, profile, isEnrolled }: ExamsMan
                     <TableCell className="font-medium">{exam.title}</TableCell>
                     <TableCell className="text-left">
                       {isInstructor ? (
-                        <span className="text-sm text-muted-foreground">ایجاد شده</span>
+                        <span className="text-sm text-muted-foreground">{t('exams.created')}</span>
                       ) : (
                         hasTaken ? (
                           <Badge variant="secondary">
-                            نمره: {result.score} از {result.totalQuestions}
+                            {t('exams.grade')}: {result.score} {t('exams.from')} {result.totalQuestions}
                           </Badge>
                         ) : (
                           <Button asChild variant="default" size="sm">
                             <Link href={`/courses/${courseId}/exams/${exam.id}/take`}>
-                              شروع آزمون
+                              {t('exams.start')}
                             </Link>
                           </Button>
                         )

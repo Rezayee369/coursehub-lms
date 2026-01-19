@@ -15,6 +15,7 @@ import CreateHomeworkDialog from './create-homework-dialog';
 import { format } from 'date-fns-jalali';
 import SubmitHomeworkDialog from './submit-homework-dialog';
 import { Badge } from './ui/badge';
+import { useTranslation } from '@/providers/language-provider';
 
 interface HomeworkManagerProps {
   courseId: string;
@@ -30,6 +31,7 @@ export default function HomeworkManager({ courseId, profile, isEnrolled }: Homew
   const [isSubmitDialogOpen, setIsSubmitDialogOpen] = useState(false);
   const [selectedHomework, setSelectedHomework] = useState<Homework | null>(null);
   const { toast } = useToast();
+  const { t } = useTranslation();
 
   const isInstructor = profile.role === 'instructor';
 
@@ -39,11 +41,11 @@ export default function HomeworkManager({ courseId, profile, isEnrolled }: Homew
       // Fetch homework assignments
       const homeworkQuery = query(
         collection(db, 'homework'),
-        where('courseId', '==', courseId),
-        orderBy('createdAt', 'desc')
+        where('courseId', '==', courseId)
       );
       const homeworkSnapshot = await getDocs(homeworkQuery);
       const homeworksList = homeworkSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as Homework[];
+      homeworksList.sort((a,b) => b.createdAt.toMillis() - a.createdAt.toMillis());
       setHomeworks(homeworksList);
 
       // Fetch student's submissions for these assignments
@@ -64,7 +66,7 @@ export default function HomeworkManager({ courseId, profile, isEnrolled }: Homew
       }
     } catch (error) {
       console.error("Error fetching homework data:", error);
-      toast({ variant: 'destructive', title: 'خطا', description: 'امکان بارگیری تکالیف وجود ندارد.' });
+      toast({ variant: 'destructive', title: t('toast.error'), description: t('homework.fetchError') });
     } finally {
       setLoading(false);
     }
@@ -91,13 +93,13 @@ export default function HomeworkManager({ courseId, profile, isEnrolled }: Homew
     if (submission) {
       const isLate = submission.submittedAt.toDate() > homework.dueDate.toDate();
       return isLate 
-        ? { text: 'ارسال با تاخیر', icon: Clock, color: 'text-yellow-600' }
-        : { text: 'ارسال شده', icon: CheckCircle2, color: 'text-green-600' };
+        ? { text: t('homework.statusSubmittedLate'), icon: Clock, color: 'text-yellow-600' }
+        : { text: t('homework.statusSubmitted'), icon: CheckCircle2, color: 'text-green-600' };
     }
     
     return isPastDue
-      ? { text: 'مهلت تمام شده', icon: AlertCircle, color: 'text-red-600' }
-      : { text: 'در انتظار ارسال', icon: null, color: 'text-muted-foreground' };
+      ? { text: t('homework.statusMissed'), icon: AlertCircle, color: 'text-red-600' }
+      : { text: t('homework.statusNotSubmitted'), icon: null, color: 'text-muted-foreground' };
   };
 
   if (loading) {
@@ -107,9 +109,9 @@ export default function HomeworkManager({ courseId, profile, isEnrolled }: Homew
   if (!isInstructor && !isEnrolled) {
     return (
       <Alert>
-        <AlertTitle>دسترسی محدود</AlertTitle>
+        <AlertTitle>{t('toast.accessDenied')}</AlertTitle>
         <AlertDescription>
-          برای مشاهده تکالیف، ابتدا باید در این دوره ثبت‌نام کنید.
+          {t('homework.accessDenied')}
         </AlertDescription>
       </Alert>
     );
@@ -122,7 +124,7 @@ export default function HomeworkManager({ courseId, profile, isEnrolled }: Homew
           <div className="flex justify-end">
             <Button onClick={() => setIsCreateDialogOpen(true)}>
               <PlusCircle className="ml-2 h-4 w-4" />
-              ایجاد تکلیف جدید
+              {t('homework.create')}
             </Button>
           </div>
           <CreateHomeworkDialog
@@ -145,16 +147,16 @@ export default function HomeworkManager({ courseId, profile, isEnrolled }: Homew
       )}
 
       {homeworks.length === 0 ? (
-        <p className="text-muted-foreground text-center py-8">هنوز هیچ تکلیفی برای این دوره ایجاد نشده است.</p>
+        <p className="text-muted-foreground text-center py-8">{t('homework.empty')}</p>
       ) : (
         <div className="border rounded-lg">
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>عنوان تکلیف</TableHead>
-                <TableHead>مهلت ارسال</TableHead>
-                <TableHead>پیوست</TableHead>
-                <TableHead className="text-left">وضعیت / عملیات</TableHead>
+                <TableHead>{t('homework.dialog.title')}</TableHead>
+                <TableHead>{t('homework.dueDate')}</TableHead>
+                <TableHead>{t('homework.attachment')}</TableHead>
+                <TableHead className="text-left">{t('homework.status')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -171,7 +173,7 @@ export default function HomeworkManager({ courseId, profile, isEnrolled }: Homew
                          <Button variant="ghost" size="sm" asChild>
                             <a href={hw.attachmentUrl} target="_blank" rel="noopener noreferrer">
                                 <Download className="ml-2 h-4 w-4" />
-                                دانلود
+                                {t('homework.download')}
                             </a>
                         </Button>
                       ) : (
@@ -180,7 +182,7 @@ export default function HomeworkManager({ courseId, profile, isEnrolled }: Homew
                     </TableCell>
                     <TableCell className="text-left">
                       {isInstructor ? (
-                        <Badge variant="secondary">ایجاد شده</Badge>
+                        <Badge variant="secondary">{t('homework.created')}</Badge>
                       ) : (
                         submission ? (
                             <div className='flex items-center gap-2'>
@@ -190,7 +192,7 @@ export default function HomeworkManager({ courseId, profile, isEnrolled }: Homew
                         ) : (
                             new Date() < hw.dueDate.toDate() ? (
                                 <Button size="sm" onClick={() => handleOpenSubmitDialog(hw)}>
-                                    ارسال تکلیف
+                                    {t('homework.submit')}
                                 </Button>
                             ) : (
                                 <div className='flex items-center gap-2'>
