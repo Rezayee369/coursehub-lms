@@ -43,7 +43,7 @@ export async function recommendCourses(
 
 const prompt = ai.definePrompt({
   name: 'recommendCoursesPrompt',
-  model: 'googleai/gemini-1.5-flash',
+  model: 'googleai/gemini-pro',
   input: { schema: RecommendCoursesInputSchema },
   output: { schema: RecommendCoursesOutputSchema },
   prompt: `

@@ -27,7 +27,7 @@ export async function generateCourseDescription(input: GenerateCourseDescription
 
 const prompt = ai.definePrompt({
   name: 'generateCourseDescriptionPrompt',
-  model: 'googleai/gemini-1.5-flash',
+  model: 'googleai/gemini-pro',
   input: {schema: GenerateCourseDescriptionInputSchema},
   output: {schema: GenerateCourseDescriptionOutputSchema},
   prompt: `You are an expert course description writer. Please generate a compelling and informative course description based on the following prompt: {{{prompt}}}`,
