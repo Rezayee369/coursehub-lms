@@ -8,10 +8,10 @@ export default function LandingPage() {
     <div className="flex min-h-screen flex-col bg-background">
       <header className="container mx-auto flex h-20 items-center justify-between px-4">
         <Link href="/" className="flex items-center gap-2 font-bold text-xl">
-          <BookOpenCheck className="h-8 w-8 text-primary" />
+          <BookOpenCheck className="h-8 w-8" />
           CourseHub
         </Link>
-        <nav className="flex items-center gap-4">
+        <nav className="flex items-center gap-2">
           <Button variant="ghost" asChild>
             <Link href="/login">Sign In</Link>
           </Button>
@@ -22,22 +22,13 @@ export default function LandingPage() {
       </header>
 
       <main className="flex-1">
-        <section className="relative py-24 text-center md:py-32 lg:py-40">
-          <div
-            aria-hidden="true"
-            className="absolute inset-0 z-0 bg-gradient-to-br from-primary/20 via-transparent to-accent/20"
-          ></div>
-           <div
-            aria-hidden="true"
-            className="absolute inset-0 z-0 bg-[radial-gradient(circle_500px_at_50%_200px,#1e293b,transparent)]"
-          ></div>
-
-          <div className="container relative z-10">
-            <h1 className="text-4xl font-extrabold tracking-tighter sm:text-5xl md:text-6xl lg:text-7xl">
-              The Future of Learning is Here
+        <section className="py-24 text-center md:py-32 lg:py-40">
+          <div className="container">
+            <h1 className="text-4xl font-extrabold tracking-tighter sm:text-6xl md:text-7xl lg:text-8xl">
+              Knowledge, Distilled.
             </h1>
             <p className="mx-auto mt-6 max-w-2xl text-lg text-muted-foreground">
-              Empower yourself with cutting-edge courses, or share your knowledge with the world. CourseHub is the ultimate platform for learners and instructors.
+              A premium learning platform for the modern student and the ambitious instructor. Clean, focused, and powerful.
             </p>
             <div className="mt-8 flex justify-center gap-4">
               <Button size="lg" asChild>
@@ -50,23 +41,23 @@ export default function LandingPage() {
           </div>
         </section>
 
-        <section className="py-20 md:py-28">
+        <section className="py-20 md:py-28 bg-secondary/50">
           <div className="container">
-            <div className="mb-12 text-center">
-              <h2 className="text-3xl font-bold tracking-tight">
+            <div className="mb-16 text-center">
+              <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">
                 Everything You Need to Succeed
               </h2>
-              <p className="mt-2 text-muted-foreground">
+              <p className="mt-4 text-lg text-muted-foreground">
                 A powerful suite of tools for students and teachers alike.
               </p>
             </div>
             <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
-              <Card className="transform-gpu transition-all duration-300 hover:-translate-y-2 hover:shadow-2xl hover:shadow-primary/20">
+              <Card className="border-0 bg-transparent shadow-none">
                 <CardHeader className="flex flex-row items-center gap-4">
-                  <div className="rounded-full bg-primary/10 p-3">
-                    <GraduationCap className="h-6 w-6 text-primary" />
+                  <div className="rounded-full bg-primary/10 p-3 flex-shrink-0">
+                    <GraduationCap className="h-6 w-6 text-foreground" />
                   </div>
-                  <CardTitle>Learn and Grow</CardTitle>
+                  <CardTitle className="text-xl">Learn and Grow</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <p className="text-muted-foreground">
@@ -74,12 +65,12 @@ export default function LandingPage() {
                   </p>
                 </CardContent>
               </Card>
-              <Card className="transform-gpu transition-all duration-300 hover:-translate-y-2 hover:shadow-2xl hover:shadow-primary/20">
+              <Card className="border-0 bg-transparent shadow-none">
                 <CardHeader className="flex flex-row items-center gap-4">
-                  <div className="rounded-full bg-primary/10 p-3">
-                    <PenTool className="h-6 w-6 text-primary" />
+                  <div className="rounded-full bg-primary/10 p-3 flex-shrink-0">
+                    <PenTool className="h-6 w-6 text-foreground" />
                   </div>
-                  <CardTitle>Become an Instructor</CardTitle>
+                  <CardTitle className="text-xl">Become an Instructor</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <p className="text-muted-foreground">
@@ -87,12 +78,12 @@ export default function LandingPage() {
                   </p>
                 </CardContent>
               </Card>
-              <Card className="transform-gpu transition-all duration-300 hover:-translate-y-2 hover:shadow-2xl hover:shadow-primary/20">
+              <Card className="border-0 bg-transparent shadow-none">
                 <CardHeader className="flex flex-row items-center gap-4">
-                  <div className="rounded-full bg-primary/10 p-3">
-                    <Zap className="h-6 w-6 text-primary" />
+                  <div className="rounded-full bg-primary/10 p-3 flex-shrink-0">
+                    <Zap className="h-6 w-6 text-foreground" />
                   </div>
-                  <CardTitle>AI-Powered Tools</CardTitle>
+                  <CardTitle className="text-xl">AI-Powered Tools</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <p className="text-muted-foreground">
@@ -109,8 +100,8 @@ export default function LandingPage() {
         <div className="container flex h-16 items-center justify-between text-sm text-muted-foreground">
           <p>&copy; {new Date().getFullYear()} CourseHub. All rights reserved.</p>
           <div className="flex gap-4">
-            <Link href="#" className="hover:text-primary">Terms of Service</Link>
-            <Link href="#" className="hover:text-primary">Privacy Policy</Link>
+            <Link href="#" className="hover:text-foreground">Terms of Service</Link>
+            <Link href="#" className="hover:text-foreground">Privacy Policy</Link>
           </div>
         </div>
       </footer>

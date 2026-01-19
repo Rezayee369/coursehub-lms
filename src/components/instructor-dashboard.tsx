@@ -125,8 +125,8 @@ export default function InstructorDashboard() {
           ))}
         </div>
       ) : (
-        <div className="flex flex-col items-center justify-center text-center py-16 bg-card/50 rounded-lg border-2 border-dashed">
-            <BookHeart className="w-16 h-16 text-primary mb-4" />
+        <div className="flex flex-col items-center justify-center text-center py-16 bg-card rounded-lg border-2 border-dashed">
+            <BookHeart className="w-16 h-16 text-muted-foreground mb-4" />
           <h3 className="text-2xl font-semibold tracking-tight">Your canvas is empty</h3>
           <p className="text-muted-foreground mt-2 max-w-sm">
             It looks like you haven&apos;t created any courses yet. Click the button above to get started and share your knowledge.

@@ -93,15 +93,15 @@ export default function SignupPage() {
   }
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center p-4 bg-gradient-to-br from-background to-primary/10">
+    <main className="flex min-h-screen flex-col items-center justify-center p-4">
       <div className="flex flex-col items-center justify-center mb-8 text-center">
          <Link href="/" className="flex items-center gap-2 font-bold text-xl mb-4">
-            <BookOpenCheck className="h-10 w-10 text-primary" />
+            <BookOpenCheck className="h-10 w-10 text-foreground" />
          </Link>
         <h1 className="text-4xl font-bold tracking-tight">Create an Account</h1>
         <p className="text-muted-foreground mt-2">Join CourseHub today to start learning or teaching</p>
       </div>
-      <Card className="w-full max-w-sm border-0 bg-card/80 backdrop-blur-sm">
+      <Card className="w-full max-w-sm">
         <CardHeader>
           <CardTitle className="text-2xl">Sign Up</CardTitle>
           <CardDescription>
@@ -188,7 +188,7 @@ export default function SignupPage() {
           </Form>
           <div className="mt-4 text-center text-sm">
             Already have an account?{' '}
-            <Link href="/login" className="underline text-primary font-medium hover:text-primary/90">
+            <Link href="/login" className="underline font-medium hover:text-foreground/80">
               Sign in
             </Link>
           </div>

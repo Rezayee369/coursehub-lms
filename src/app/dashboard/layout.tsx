@@ -53,7 +53,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
       <Sidebar>
         <SidebarHeader>
           <div className="flex items-center gap-2">
-            <BookOpenCheck className="h-8 w-8 text-primary" />
+            <BookOpenCheck className="h-8 w-8 text-foreground" />
             <h1 className="text-xl font-bold">CourseHub</h1>
           </div>
         </SidebarHeader>
@@ -83,7 +83,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
           )}
           <SidebarMenu>
             <SidebarMenuItem>
-              <SidebarMenuButton onClick={handleLogout} className="text-destructive focus:text-destructive hover:text-destructive-foreground hover:bg-destructive/90">
+              <SidebarMenuButton onClick={handleLogout} variant="ghost">
                 <LogOut />
                 Logout
               </SidebarMenuButton>

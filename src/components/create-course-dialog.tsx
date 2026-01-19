@@ -128,7 +128,6 @@ export default function CreateCourseDialog({
                   size="sm"
                   onClick={handleGenerateDescription}
                   disabled={isGenerating}
-                  className="text-primary hover:text-primary"
                 >
                   {isGenerating ? (
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />

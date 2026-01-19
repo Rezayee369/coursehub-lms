@@ -6,7 +6,6 @@ import { db } from '@/lib/firebase';
 import type { Course } from '@/lib/types';
 import CourseCard from './course-card';
 import { Skeleton } from './ui/skeleton';
-import RecommendedCourses from './recommended-courses';
 import { useAuth } from '@/hooks/use-auth';
 import { BookMarked } from 'lucide-react';
 
@@ -39,14 +38,12 @@ export default function StudentDashboard() {
 
   return (
     <div className="space-y-8">
-      <div className="p-8 rounded-xl bg-gradient-to-br from-primary/20 via-primary/10 to-transparent border border-primary/20">
+      <div className="p-8 rounded-xl bg-card border">
           <h1 className="text-3xl font-bold tracking-tight">Welcome back, {profile?.email.split('@')[0] || 'Student'}!</h1>
           <p className="text-muted-foreground mt-2">
-            Ready to dive in? Here are some recommendations just for you.
+            Ready to dive in? Here are the available courses.
           </p>
       </div>
-
-      <RecommendedCourses />
       
       <div>
         <h2 className="text-3xl font-bold tracking-tight mb-6">All Courses</h2>
@@ -64,8 +61,8 @@ export default function StudentDashboard() {
             ))}
           </div>
         ) : (
-          <div className="flex flex-col items-center justify-center text-center py-16 bg-card/50 rounded-lg border-2 border-dashed">
-            <BookMarked className="w-16 h-16 text-primary mb-4" />
+          <div className="flex flex-col items-center justify-center text-center py-16 bg-card rounded-lg border-2 border-dashed">
+            <BookMarked className="w-16 h-16 text-muted-foreground mb-4" />
             <h3 className="text-2xl font-semibold tracking-tight">No Courses Available</h3>
             <p className="text-muted-foreground mt-2 max-w-sm">
               It looks like there are no courses here yet. Please check back later, or ask an instructor to create one!
