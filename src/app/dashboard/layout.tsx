@@ -14,10 +14,8 @@ import {
 } from '@/components/ui/sidebar';
 import {
   BookOpenCheck,
-  Home,
   LayoutGrid,
   LogOut,
-  UserCircle,
 } from 'lucide-react';
 import Header from '@/components/header';
 import { useAuth } from '@/hooks/use-auth';
