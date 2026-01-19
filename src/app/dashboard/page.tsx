@@ -14,26 +14,13 @@ export default function DashboardPage() {
   const router = useRouter();
   const { t } = useTranslation();
 
-  useEffect(() => {
-    if (!loading && !user) {
-      router.replace('/login');
-    }
-  }, [user, loading, router]);
-  
+  // The loading and auth check is now handled by the layout
   if (loading) {
-    return (
-      <div className="space-y-8">
-        <Skeleton className="h-24 w-full" />
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          <Skeleton className="h-80 w-full" />
-          <Skeleton className="h-80 w-full" />
-          <Skeleton className="h-80 w-full" />
-        </div>
-      </div>
-    );
+    return null; // The layout already shows a skeleton
   }
 
   if (!profile) {
+    // This case might happen briefly or if there's an error fetching the profile
     return (
        <div className="flex items-center justify-center h-full">
          <p>{t('dashboard.profileError')}</p>

@@ -1,6 +1,6 @@
 'use client';
-import { ReactNode } from 'react';
-import { usePathname } from 'next/navigation';
+import { ReactNode, useEffect } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
 import {
   SidebarProvider,
   Sidebar,
@@ -24,17 +24,23 @@ import { useAuth } from '@/hooks/use-auth';
 import { useToast } from '@/hooks/use-toast';
 import { signOut } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
-import { useRouter } from 'next/navigation';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Separator } from '@/components/ui/separator';
 import { useTranslation } from '@/providers/language-provider';
+import { Skeleton } from '@/components/ui/skeleton';
 
 export default function DashboardLayout({ children }: { children: ReactNode }) {
-  const { user, profile } = useAuth();
+  const { user, profile, loading } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
   const { toast } = useToast();
   const { t } = useTranslation();
+
+  useEffect(() => {
+    if (!loading && !user) {
+      router.replace('/login');
+    }
+  }, [user, loading, router]);
 
 
   const handleLogout = async () => {
@@ -54,6 +60,44 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
     }
   };
 
+  if (loading || !user) {
+    return (
+      <div className="flex min-h-screen bg-background">
+        <div className="hidden md:flex flex-col gap-4 border-r p-2" style={{ width: '16rem' }}>
+          <div className="flex items-center gap-2 p-1">
+            <Skeleton className="h-8 w-8" />
+            <Skeleton className="h-6 w-24" />
+          </div>
+          <div className='p-2'>
+            <Skeleton className="h-8 w-full" />
+          </div>
+          <div className="mt-auto p-2 space-y-2">
+            <Skeleton className="h-12 w-full" />
+            <Skeleton className="h-8 w-full" />
+          </div>
+        </div>
+        <div className="flex-1 flex flex-col">
+          <header className="flex h-16 items-center gap-4 border-b px-4 md:px-6">
+             <Skeleton className="h-8 w-8 md:hidden" />
+             <Skeleton className="h-6 w-32" />
+             <div className="flex items-center gap-2 ms-auto">
+                <Skeleton className="h-9 w-9" />
+                <Skeleton className="h-9 w-9" />
+             </div>
+          </header>
+          <main className="flex-1 p-4 md:p-6 lg:p-8">
+            <Skeleton className="h-24 w-full" />
+            <div className="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+              <Skeleton className="h-80 w-full" />
+              <Skeleton className="h-80 w-full" />
+              <Skeleton className="h-80 w-full" />
+            </div>
+          </main>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <SidebarProvider>
       <Sidebar>
@@ -66,7 +110,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
         <SidebarContent>
           <SidebarMenu>
             <SidebarMenuItem>
-              <SidebarMenuButton href="/dashboard" isActive={pathname.startsWith('/dashboard')}>
+              <SidebarMenuButton href="/dashboard" isActive={pathname === '/dashboard'}>
                 <LayoutGrid />
                 {t('dashboard.sidebar.dashboard')}
               </SidebarMenuButton>
