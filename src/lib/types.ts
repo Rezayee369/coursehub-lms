@@ -46,6 +46,7 @@ export interface Exam {
   title: string;
   questions: ExamQuestion[];
   createdAt: Timestamp;
+  duration?: number; // Duration in minutes
 }
 
 export interface ExamResult {

@@ -22,32 +22,38 @@ import { useRouter, useParams } from 'next/navigation';
 import { useState } from 'react';
 import { PlusCircle, Trash2, ArrowLeft } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
+import { useTranslation } from '@/providers/language-provider';
 
-const questionSchema = z.object({
+const questionSchemaFactory = (t: any) => z.object({
     id: z.string(),
-    text: z.string().min(1, { message: 'متن سوال الزامی است.' }),
-    options: z.array(z.string().min(1, { message: 'متن گزینه الزامی است.' })).min(2, { message: 'حداقل دو گزینه لازم است.' }),
-    correctAnswerIndex: z.coerce.number().min(0, { message: 'پاسخ صحیح باید انتخاب شود.' }),
+    text: z.string().min(1, { message: t('createExamPage.validation.questionText') }),
+    options: z.array(z.string().min(1, { message: t('createExamPage.validation.optionText') })).min(2, { message: t('createExamPage.validation.optionsMin') }),
+    correctAnswerIndex: z.coerce.number().min(0, { message: t('createExamPage.validation.correctAnswer') }),
 });
 
-const formSchema = z.object({
-  title: z.string().min(5, { message: 'عنوان آزمون باید حداقل ۵ کاراکتر باشد.' }),
-  questions: z.array(questionSchema).min(1, { message: 'آزمون باید حداقل یک سوال داشته باشد.' }),
+const formSchemaFactory = (t: any) => z.object({
+  title: z.string().min(5, { message: t('createExamPage.validation.titleMin') }),
+  duration: z.coerce.number().positive({ message: t('createExamPage.validation.duration') }),
+  questions: z.array(questionSchemaFactory(t)).min(1, { message: t('createExamPage.validation.questionMin') }),
 });
 
-type FormData = z.infer<typeof formSchema>;
 
 export default function CreateExamPage() {
+  const { t } = useTranslation();
   const { toast } = useToast();
   const router = useRouter();
   const params = useParams();
   const courseId = params.id as string;
   const [isLoading, setIsLoading] = useState(false);
 
+  const formSchema = formSchemaFactory(t);
+  type FormData = z.infer<typeof formSchema>;
+
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
     defaultValues: {
       title: '',
+      duration: 30,
       questions: [{ id: 'q1', text: '', options: ['', ''], correctAnswerIndex: -1 }],
     },
   });
@@ -63,18 +69,19 @@ export default function CreateExamPage() {
         await addDoc(collection(db, 'exams'), {
             courseId,
             title: values.title,
+            duration: values.duration,
             questions: values.questions,
             createdAt: serverTimestamp(),
         });
       toast({
-        title: 'آزمون ایجاد شد',
-        description: 'آزمون جدید با موفقیت به دوره اضافه شد.',
+        title: t('createExamPage.toast.success'),
+        description: t('createExamPage.toast.successDescription'),
       });
       router.push(`/courses/${courseId}`);
     } catch (error: any) {
       toast({
         variant: 'destructive',
-        title: 'ایجاد آزمون ناموفق',
+        title: t('createExamPage.toast.error'),
         description: error.message || 'خطای ناشناخته‌ای رخ داد.',
       });
     } finally {
@@ -89,43 +96,59 @@ export default function CreateExamPage() {
                 <ArrowLeft className="h-5 w-5" />
             </Button>
             <div>
-                <h1 className="text-3xl font-bold tracking-tight">ایجاد آزمون جدید</h1>
+                <h1 className="text-3xl font-bold tracking-tight">{t('createExamPage.title')}</h1>
                 <p className="text-muted-foreground mt-1">
-                    برای این دوره یک آزمون جدید با سوالات چندگزینه‌ای بسازید.
+                    {t('createExamPage.subtitle')}
                 </p>
             </div>
         </div>
 
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
-          <FormField
-            control={form.control}
-            name="title"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel className="text-lg">عنوان آزمون</FormLabel>
-                <FormControl>
-                  <Input placeholder="مثلاً: آزمون میان‌ترم فصل اول" {...field} disabled={isLoading} />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <FormField
+                control={form.control}
+                name="title"
+                render={({ field }) => (
+                <FormItem>
+                    <FormLabel className="text-lg">{t('createExamPage.examTitle')}</FormLabel>
+                    <FormControl>
+                    <Input placeholder={t('createExamPage.examTitlePlaceholder')} {...field} disabled={isLoading} />
+                    </FormControl>
+                    <FormMessage />
+                </FormItem>
+                )}
+            />
+            <FormField
+                control={form.control}
+                name="duration"
+                render={({ field }) => (
+                <FormItem>
+                    <FormLabel className="text-lg">{t('createExamPage.duration')}</FormLabel>
+                    <FormControl>
+                    <Input type="number" placeholder={t('createExamPage.durationPlaceholder')} {...field} disabled={isLoading} />
+                    </FormControl>
+                    <FormMessage />
+                </FormItem>
+                )}
+            />
+          </div>
+
 
           <Separator />
 
           <div>
-            <h2 className="text-2xl font-semibold mb-6">سوالات</h2>
+            <h2 className="text-2xl font-semibold mb-6">{t('createExamPage.questions')}</h2>
             {fields.map((field, index) => (
                 <div key={field.id} className="p-6 border rounded-lg mb-6 relative">
-                    <FormLabel className="mb-4 block text-base">سوال {index + 1}</FormLabel>
+                    <FormLabel className="mb-4 block text-base">{t('createExamPage.question')} {index + 1}</FormLabel>
                     <FormField
                         control={form.control}
                         name={`questions.${index}.text`}
                         render={({ field }) => (
                         <FormItem className="mb-4">
                             <FormControl>
-                                <Textarea placeholder="متن سوال را اینجا وارد کنید..." {...field} disabled={isLoading} />
+                                <Textarea placeholder={t('createExamPage.questionTextPlaceholder')} {...field} disabled={isLoading} />
                             </FormControl>
                             <FormMessage />
                         </FormItem>
@@ -137,7 +160,7 @@ export default function CreateExamPage() {
                         name={`questions.${index}.correctAnswerIndex`}
                         render={({ field: radioField }) => (
                             <FormItem className="space-y-3">
-                                <FormLabel>گزینه‌ها (پاسخ صحیح را انتخاب کنید)</FormLabel>
+                                <FormLabel>{t('createExamPage.optionsLabel')}</FormLabel>
                                 <FormControl>
                                 <RadioGroup
                                     onValueChange={radioField.onChange}
@@ -156,7 +179,7 @@ export default function CreateExamPage() {
                                                     <FormControl>
                                                         <RadioGroupItem value={optionIndex.toString()} />
                                                     </FormControl>
-                                                    <Input {...optionField} placeholder={`گزینه ${optionIndex + 1}`} disabled={isLoading} />
+                                                    <Input {...optionField} placeholder={`${t('createExamPage.optionPlaceholder')} ${optionIndex + 1}`} disabled={isLoading} />
                                                 </FormItem>
                                             )}
                                         />
@@ -186,7 +209,7 @@ export default function CreateExamPage() {
                 disabled={isLoading}
             >
                 <PlusCircle className="ml-2 h-4 w-4" />
-                افزودن سوال
+                {t('createExamPage.addQuestion')}
             </Button>
           </div>
 
@@ -194,7 +217,7 @@ export default function CreateExamPage() {
           
           <div className="flex justify-end">
             <Button type="submit" size="lg" disabled={isLoading}>
-                {isLoading ? "در حال ذخیره آزمون..." : "ایجاد و ذخیره آزمون"}
+                {isLoading ? t('createExamPage.saving') : t('createExamPage.save')}
             </Button>
           </div>
         </form>

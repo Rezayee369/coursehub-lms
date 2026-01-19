@@ -120,6 +120,15 @@ export const translations: Translations = {
                 top_scorer: 'Top Scorer'
             }
         },
+        overview: 'Overview',
+        upcomingDeadlines: 'Upcoming Deadlines',
+        deadline: 'Deadline',
+        course: 'Course',
+        type: 'Type',
+        exam: 'Exam',
+        homework: 'Homework',
+        noDeadlines: 'No upcoming deadlines. Great job!',
+        enrolledCourses: 'Enrolled Courses',
     },
     instructorDashboard: {
         myCourses: 'My Courses',
@@ -272,13 +281,17 @@ export const translations: Translations = {
         gamificationToast: {
             title: 'Congratulations!',
             description: 'You earned 10 points and the "Top Scorer" badge!',
-        }
+        },
+        timeLeft: 'Time Left',
+        timeUp: "Time's up!",
     },
     createExamPage: {
         title: 'Create New Exam',
         subtitle: 'Build a new multiple-choice exam for this course.',
         examTitle: 'Exam Title',
         examTitlePlaceholder: 'e.g., Mid-term Exam Chapter 1',
+        duration: 'Duration (minutes)',
+        durationPlaceholder: 'e.g., 30',
         questions: 'Questions',
         question: 'Question',
         questionTextPlaceholder: 'Enter the question text here...',
@@ -294,6 +307,7 @@ export const translations: Translations = {
         },
         validation: {
             titleMin: 'Exam title must be at least 5 characters.',
+            duration: 'Duration must be a positive number.',
             questionMin: 'Exam must have at least one question.',
             questionText: 'Question text is required.',
             optionsMin: 'At least two options are required.',
@@ -525,6 +539,15 @@ export const translations: Translations = {
                 top_scorer: 'نمره برتر'
             }
         },
+        overview: 'نمای کلی',
+        upcomingDeadlines: 'ددلاین‌های پیش‌رو',
+        deadline: 'مهلت',
+        course: 'دوره',
+        type: 'نوع',
+        exam: 'آزمون',
+        homework: 'تکلیف',
+        noDeadlines: 'هیچ ددلاین نزدیکی وجود ندارد. عالیه!',
+        enrolledCourses: 'دوره‌های ثبت‌نام شده',
     },
     instructorDashboard: {
         myCourses: 'دوره‌های من',
@@ -677,13 +700,17 @@ export const translations: Translations = {
         gamificationToast: {
             title: 'تبریک!',
             description: 'شما 10 امتیاز و نشان "نمره برتر" را کسب کردید!',
-        }
+        },
+        timeLeft: 'زمان باقی‌مانده',
+        timeUp: 'زمان تمام شد!',
     },
     createExamPage: {
         title: 'ایجاد آزمون جدید',
         subtitle: 'برای این دوره یک آزمون جدید با سوالات چندگزینه‌ای بسازید.',
         examTitle: 'عنوان آزمون',
         examTitlePlaceholder: 'مثلاً: آزمون میان‌ترم فصل اول',
+        duration: 'مدت زمان (به دقیقه)',
+        durationPlaceholder: 'مثلاً: 30',
         questions: 'سوالات',
         question: 'سوال',
         questionTextPlaceholder: 'متن سوال را اینجا وارد کنید...',
@@ -699,6 +726,7 @@ export const translations: Translations = {
         },
         validation: {
             titleMin: 'عنوان آزمون باید حداقل ۵ کاراکتر باشد.',
+            duration: 'مدت زمان باید یک عدد مثبت باشد.',
             questionMin: 'آزمون باید حداقل یک سوال داشته باشد.',
             questionText: 'متن سوال الزامی است.',
             optionsMin: 'حداقل دو گزینه لازم است.',
