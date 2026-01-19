@@ -17,11 +17,34 @@ export default function RecommendedCourses() {
   useEffect(() => {
     if (user?.uid) {
       const getRecommendations = async () => {
+        setLoading(true);
+        // Check local storage first
+        const cachedRecs = localStorage.getItem(`recs_${user.uid}`);
+        if (cachedRecs) {
+          try {
+            const parsedRecs = JSON.parse(cachedRecs);
+            if (Array.isArray(parsedRecs) && parsedRecs.length > 0) {
+              setRecommendations(parsedRecs);
+              setLoading(false);
+              return;
+            }
+          } catch (e) {
+            // if parsing fails, remove the invalid data
+            localStorage.removeItem(`recs_${user.uid}`);
+          }
+        }
+
+        // If not in cache, fetch from AI
         try {
           const result = await recommendCourses({ studentId: user.uid });
-          setRecommendations(result.courseRecommendations);
+          if (result.courseRecommendations && result.courseRecommendations.length > 0) {
+            setRecommendations(result.courseRecommendations);
+            // Store in local storage
+            localStorage.setItem(`recs_${user.uid}`, JSON.stringify(result.courseRecommendations));
+          }
         } catch (error) {
           console.error("Failed to get course recommendations:", error);
+          // Don't show an error to the user, just show no recommendations.
         } finally {
           setLoading(false);
         }
@@ -34,13 +57,24 @@ export default function RecommendedCourses() {
 
   if (loading) {
     return (
-      <div className="mb-12">
-        <Skeleton className="h-8 w-1/4 mb-6" />
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          <Skeleton className="h-48 w-full" />
-          <Skeleton className="h-48 w-full hidden sm:block" />
-          <Skeleton className="h-48 w-full hidden lg:block" />
-        </div>
+       <div className="w-full mb-12">
+        <h2 className="text-3xl font-bold tracking-tight mb-6">Just for You</h2>
+        <Carousel
+          opts={{
+            align: 'start',
+          }}
+          className="w-full"
+        >
+          <CarouselContent>
+            {[...Array(3)].map((_, i) => (
+              <CarouselItem key={i} className="md:basis-1/2 lg:basis-1/3">
+                <div className="p-1 h-full">
+                  <Skeleton className="h-44 w-full" />
+                </div>
+              </CarouselItem>
+            ))}
+          </CarouselContent>
+        </Carousel>
       </div>
     );
   }
