@@ -1,9 +1,8 @@
 import type { Metadata } from 'next';
 import { PT_Sans, Vazirmatn } from 'next/font/google';
 import './globals.css';
-import { Toaster } from '@/components/ui/toaster';
 import { cn } from '@/lib/utils';
-import { GlobalProvider } from '@/providers/global-provider';
+import ClientShell from '@/components/client-shell';
 
 const ptSans = PT_Sans({
   subsets: ['latin'],
@@ -29,11 +28,8 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={cn(ptSans.variable, vazirmatn.variable)} suppressHydrationWarning>
-      <body className='min-h-screen bg-background font-sans antialiased'>
-        <GlobalProvider>
-            {children}
-            <Toaster />
-        </GlobalProvider>
+      <body>
+        <ClientShell>{children}</ClientShell>
       </body>
     </html>
   );
