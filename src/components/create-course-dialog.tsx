@@ -24,7 +24,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Progress } from './ui/progress';
 import { Label } from './ui/label';
-import { useTranslation } from '@/providers/language-provider';
+import { useLanguage } from '@/providers/language-provider';
 import {
   Select,
   SelectContent,
@@ -66,7 +66,7 @@ export default function CreateCourseDialog({
   onCreate,
   uploadProgress,
 }: CreateCourseDialogProps) {
-  const { t } = useTranslation();
+  const { t, language } = useLanguage();
   const formSchema = formSchemaFactory(t);
   const isSubmitting = uploadProgress !== null;
 
@@ -154,7 +154,7 @@ export default function CreateCourseDialog({
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>{t('instructorDashboard.createCourseDialog.courseLevel')}</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value} disabled={isSubmitting} dir={document.documentElement.dir === 'rtl' ? 'rtl' : 'ltr'}>
+                    <Select onValueChange={field.onChange} defaultValue={field.value} disabled={isSubmitting} dir={language === 'fa' ? 'rtl' : 'ltr'}>
                       <FormControl>
                         <SelectTrigger>
                           <SelectValue placeholder={t('instructorDashboard.createCourseDialog.selectLevel')} />

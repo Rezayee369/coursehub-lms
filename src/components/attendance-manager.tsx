@@ -15,6 +15,7 @@ import { Calendar } from './ui/calendar';
 import { format } from 'date-fns-jalali';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { cn } from '@/lib/utils';
+import { useLanguage } from '@/providers/language-provider';
 
 interface AttendanceManagerProps {
   courseId: string;
@@ -24,6 +25,7 @@ interface AttendanceManagerProps {
 export default function AttendanceManager({ courseId, profile }: AttendanceManagerProps) {
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
+  const { language } = useLanguage();
   
   // Instructor state
   const [enrolledStudents, setEnrolledStudents] = useState<UserProfile[]>([]);
@@ -65,8 +67,7 @@ export default function AttendanceManager({ courseId, profile }: AttendanceManag
         setLoading(false);
     };
     fetchInitialData();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [courseId, profile.uid, isInstructor]);
+  }, [courseId, profile.uid, isInstructor, toast]);
 
 
   useEffect(() => {
@@ -200,7 +201,7 @@ export default function AttendanceManager({ courseId, profile }: AttendanceManag
                                     <Select
                                         value={attendanceData[student.uid] || 'present'}
                                         onValueChange={(value: AttendanceStatus) => handleStatusChange(student.uid, value)}
-                                        dir="rtl"
+                                        dir={language === 'fa' ? 'rtl' : 'ltr'}
                                     >
                                         <SelectTrigger className="w-[120px]">
                                             <SelectValue placeholder="انتخاب وضعیت" />

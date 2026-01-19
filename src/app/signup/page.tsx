@@ -29,7 +29,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { BookOpenCheck } from 'lucide-react';
 import Link from 'next/link';
-import { useTranslation } from '@/providers/language-provider';
+import { useLanguage } from '@/providers/language-provider';
 
 const formSchemaFactory = (t: any) => z
   .object({
@@ -49,7 +49,7 @@ export default function SignupPage() {
   const { toast } = useToast();
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
-  const { t } = useTranslation();
+  const { t, language } = useLanguage();
   const formSchema = formSchemaFactory(t);
 
   const form = useForm<z.infer<typeof formSchema>>({
@@ -170,7 +170,7 @@ export default function SignupPage() {
                         onValueChange={field.onChange}
                         defaultValue={field.value}
                         className="flex gap-4"
-                        dir="ltr"
+                        dir={language === 'fa' ? 'rtl' : 'ltr'}
                         disabled={isLoading}
                       >
                         <FormItem className="flex items-center gap-x-3 space-y-0">
