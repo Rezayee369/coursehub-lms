@@ -37,18 +37,25 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
     try {
       await signOut(auth);
       toast({
-        title: 'Logged Out',
-        description: 'You have been successfully logged out.',
+        title: 'خروج موفق',
+        description: 'شما با موفقیت از حساب خود خارج شدید.',
       });
       router.push('/login');
     } catch (error) {
       toast({
         variant: 'destructive',
-        title: 'Logout Failed',
-        description: 'There was an error logging out.',
+        title: 'خروج ناموفق',
+        description: 'خطایی در هنگام خروج رخ داد.',
       });
     }
   };
+
+  const getRoleInPersian = (role: string | undefined) => {
+    if (role === 'student') return 'دانشجو';
+    if (role === 'instructor') return 'استاد';
+    if (role === 'admin') return 'مدیر';
+    return '';
+  }
 
   return (
     <SidebarProvider>
@@ -56,7 +63,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
         <SidebarHeader>
           <div className="flex items-center gap-2">
             <BookOpenCheck className="h-8 w-8 text-foreground" />
-            <h1 className="text-xl font-bold">CourseHub</h1>
+            <h1 className="text-xl font-bold">کورس‌هاب</h1>
           </div>
         </SidebarHeader>
         <SidebarContent>
@@ -64,14 +71,14 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
             <SidebarMenuItem>
               <SidebarMenuButton href="/dashboard" isActive={pathname.startsWith('/dashboard')}>
                 <LayoutGrid />
-                Dashboard
+                داشبورد
               </SidebarMenuButton>
             </SidebarMenuItem>
             {profile?.role === 'admin' && (
               <SidebarMenuItem>
                 <SidebarMenuButton href="/dashboard" isActive={false}>
                   <Shield />
-                  Admin
+                  ادمین
                 </SidebarMenuButton>
               </SidebarMenuItem>
             )}
@@ -87,7 +94,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
                 </Avatar>
                 <div className="flex flex-col overflow-hidden">
                   <span className='text-sm font-medium text-foreground truncate'>{profile.email}</span>
-                  <span className='text-xs text-muted-foreground capitalize'>{profile.role}</span>
+                  <span className='text-xs text-muted-foreground capitalize'>{getRoleInPersian(profile.role)}</span>
                 </div>
             </div>
           )}
@@ -95,7 +102,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
             <SidebarMenuItem>
               <SidebarMenuButton onClick={handleLogout} variant="ghost">
                 <LogOut />
-                Logout
+                خروج
               </SidebarMenuButton>
             </SidebarMenuItem>
           </SidebarMenu>

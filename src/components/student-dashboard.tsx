@@ -69,7 +69,7 @@ export default function StudentDashboard() {
   return (
     <div className="space-y-12">
       <div>
-        <h2 className="text-3xl font-bold tracking-tight mb-6">My Courses</h2>
+        <h2 className="text-3xl font-bold tracking-tight mb-6">دوره‌های من</h2>
         {loadingEnrolled ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-80 w-full rounded-lg" />)}
@@ -81,9 +81,9 @@ export default function StudentDashboard() {
         ) : (
           <div className="flex flex-col items-center justify-center text-center py-16 bg-card rounded-lg border-2 border-dashed">
             <Library className="w-16 h-16 text-muted-foreground mb-4" />
-            <h3 className="text-2xl font-semibold tracking-tight">Your bookshelf is empty</h3>
+            <h3 className="text-2xl font-semibold tracking-tight">قفسه کتاب شما خالی است</h3>
             <p className="text-muted-foreground mt-2 max-w-sm">
-              You haven&apos;t enrolled in any courses yet. Browse the available courses below to get started.
+              شما هنوز در هیچ دوره‌ای ثبت‌نام نکرده‌اید. برای شروع، دوره‌های موجود در زیر را مرور کنید.
             </p>
           </div>
         )}
@@ -92,7 +92,7 @@ export default function StudentDashboard() {
       <Separator />
 
       <div>
-        <h2 className="text-3xl font-bold tracking-tight mb-6">All Courses</h2>
+        <h2 className="text-3xl font-bold tracking-tight mb-6">همه دوره‌ها</h2>
         {loadingAll ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {[...Array(6)].map((_, i) => <Skeleton key={i} className="h-80 w-full rounded-lg" />)}
@@ -104,9 +104,9 @@ export default function StudentDashboard() {
         ) : (
           <div className="flex flex-col items-center justify-center text-center py-16 bg-card rounded-lg border-2 border-dashed">
             <BookMarked className="w-16 h-16 text-muted-foreground mb-4" />
-            <h3 className="text-2xl font-semibold tracking-tight">No Courses Available</h3>
+            <h3 className="text-2xl font-semibold tracking-tight">هیچ دوره‌ای موجود نیست</h3>
             <p className="text-muted-foreground mt-2 max-w-sm">
-              It looks like there are no courses here yet. Please check back later!
+              به نظر می‌رسد هنوز هیچ دوره‌ای در اینجا وجود ندارد. لطفاً بعداً دوباره بررسی کنید!
             </p>
           </div>
         )}

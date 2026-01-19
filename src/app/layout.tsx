@@ -1,19 +1,19 @@
 import type { Metadata } from 'next';
-import { PT_Sans } from 'next/font/google';
+import { Vazirmatn } from 'next/font/google';
 import './globals.css';
 import { AuthProvider } from '@/providers/auth-provider';
 import { Toaster } from '@/components/ui/toaster';
 import { cn } from '@/lib/utils';
 
-const ptSans = PT_Sans({
-  subsets: ['latin'],
+const vazirmatn = Vazirmatn({
+  subsets: ['arabic', 'latin'],
   weight: ['400', '700'],
-  variable: '--font-pt-sans',
+  variable: '--font-vazirmatn',
 });
 
 export const metadata: Metadata = {
-  title: 'CourseHub',
-  description: 'A simple LMS web app prototype using Firebase.',
+  title: 'کورس‌هاب - پلتفرم آموزش آنلاین',
+  description: 'یک پلتفرم آموزشی مدرن برای دانشجویان و اساتید',
 };
 
 export default function RootLayout({
@@ -22,9 +22,9 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="fa" dir="rtl" suppressHydrationWarning>
       <body
-        className={cn('min-h-screen font-sans antialiased', ptSans.variable)}
+        className={cn('min-h-screen font-sans antialiased', vazirmatn.variable)}
         suppressHydrationWarning
       >
         <AuthProvider>

@@ -9,14 +9,14 @@ export default function LandingPage() {
       <header className="container mx-auto flex h-20 items-center justify-between px-4">
         <Link href="/" className="flex items-center gap-2 font-bold text-xl">
           <BookOpenCheck className="h-8 w-8" />
-          CourseHub
+          کورس‌هاب
         </Link>
         <nav className="flex items-center gap-2">
           <Button variant="ghost" asChild>
-            <Link href="/login">Sign In</Link>
+            <Link href="/login">ورود</Link>
           </Button>
           <Button asChild>
-            <Link href="/signup">Get Started</Link>
+            <Link href="/signup">شروع کنید</Link>
           </Button>
         </nav>
       </header>
@@ -25,17 +25,17 @@ export default function LandingPage() {
         <section className="py-24 text-center md:py-32 lg:py-40">
           <div className="container">
             <h1 className="text-4xl font-extrabold tracking-tighter sm:text-6xl md:text-7xl lg:text-8xl">
-              Knowledge, Distilled.
+              دانش، به زبان ساده.
             </h1>
             <p className="mx-auto mt-6 max-w-2xl text-lg text-muted-foreground">
-              A premium learning platform for the modern student and the ambitious instructor. Clean, focused, and powerful.
+              پلتفرم یادگیری ممتاز برای دانشجوی مدرن و استاد بلندپرواز. ساده، متمرکز و قدرتمend.
             </p>
             <div className="mt-8 flex justify-center gap-4">
               <Button size="lg" asChild>
-                <Link href="/signup">Get Started Free</Link>
+                <Link href="/signup">رایگان شروع کنید</Link>
               </Button>
               <Button size="lg" variant="outline">
-                Browse Courses
+                مرور دوره‌ها
               </Button>
             </div>
           </div>
@@ -45,10 +45,10 @@ export default function LandingPage() {
           <div className="container">
             <div className="mb-16 text-center">
               <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">
-                Everything You Need to Succeed
+                همه چیز برای موفقیت شما
               </h2>
               <p className="mt-4 text-lg text-muted-foreground">
-                A powerful suite of tools for students and teachers alike.
+                مجموعه‌ای قدرتمند از ابزارها برای دانشجویان و اساتید.
               </p>
             </div>
             <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
@@ -57,11 +57,11 @@ export default function LandingPage() {
                   <div className="rounded-full bg-primary/10 p-3 flex-shrink-0">
                     <GraduationCap className="h-6 w-6 text-foreground" />
                   </div>
-                  <CardTitle className="text-xl">Learn and Grow</CardTitle>
+                  <CardTitle className="text-xl">یاد بگیرید و رشد کنید</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <p className="text-muted-foreground">
-                    Access a vast library of courses from industry experts. Learn at your own pace and achieve your personal and professional goals.
+                    به کتابخانه‌ای وسیع از دوره‌های متخصصان صنعت دسترسی پیدا کنید. با سرعت خودتان یاد بگیرید و به اهداف شخصی و حرفه‌ای خود برسید.
                   </p>
                 </CardContent>
               </Card>
@@ -70,11 +70,11 @@ export default function LandingPage() {
                   <div className="rounded-full bg-primary/10 p-3 flex-shrink-0">
                     <PenTool className="h-6 w-6 text-foreground" />
                   </div>
-                  <CardTitle className="text-xl">Become an Instructor</CardTitle>
+                  <CardTitle className="text-xl">استاد شوید</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <p className="text-muted-foreground">
-                    Share your expertise with a global audience. Our intuitive tools make it easy to create, manage, and sell your online courses.
+                    تخصص خود را با مخاطبان جهانی به اشتراک بگذارید. ابزارهای بصری ما ایجاد، مدیریت و فروش دوره‌های آنلاین شما را آسان می‌کنند.
                   </p>
                 </CardContent>
               </Card>
@@ -83,11 +83,11 @@ export default function LandingPage() {
                   <div className="rounded-full bg-primary/10 p-3 flex-shrink-0">
                     <Zap className="h-6 w-6 text-foreground" />
                   </div>
-                  <CardTitle className="text-xl">AI-Powered Tools</CardTitle>
+                  <CardTitle className="text-xl">ابزارهای هوش مصنوعی</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <p className="text-muted-foreground">
-                    Leverage our generative AI to create compelling course descriptions and get personalized recommendations.
+                    از هوش مصنوعی مولد ما برای ایجاد توضیحات جذاب برای دوره و دریافت توصیه‌های شخصی‌سازی‌شده استفاده کنید.
                   </p>
                 </CardContent>
               </Card>
@@ -98,10 +98,10 @@ export default function LandingPage() {
 
       <footer className="border-t">
         <div className="container flex h-16 items-center justify-between text-sm text-muted-foreground">
-          <p>&copy; {new Date().getFullYear()} CourseHub. All rights reserved.</p>
+          <p>&copy; {new Date().getFullYear()} کورس‌هاب. تمام حقوق محفوظ است.</p>
           <div className="flex gap-4">
-            <Link href="#" className="hover:text-foreground">Terms of Service</Link>
-            <Link href="#" className="hover:text-foreground">Privacy Policy</Link>
+            <Link href="#" className="hover:text-foreground">شرایط خدمات</Link>
+            <Link href="#" className="hover:text-foreground">سیاست حفظ حریم خصوصی</Link>
           </div>
         </div>
       </footer>

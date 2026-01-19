@@ -32,15 +32,15 @@ import Link from 'next/link';
 
 const formSchema = z
   .object({
-    email: z.string().email({ message: 'Invalid email address.' }),
-    password: z.string().min(6, { message: 'Password must be at least 6 characters.' }),
+    email: z.string().email({ message: 'آدرس ایمیل نامعتبر است.' }),
+    password: z.string().min(6, { message: 'رمز عبور باید حداقل ۶ کاراکتر باشد.' }),
     confirmPassword: z.string(),
     role: z.enum(['student', 'instructor'], {
-      required_error: 'You need to select a role.',
+      required_error: 'شما باید یک نقش انتخاب کنید.',
     }),
   })
   .refine((data) => data.password === data.confirmPassword, {
-    message: "Passwords don't match",
+    message: "رمزهای عبور یکسان نیستند",
     path: ['confirmPassword'],
   });
 
@@ -83,15 +83,15 @@ export default function SignupPage() {
       await setDoc(doc(db, 'users', user.uid), userData);
 
       toast({
-        title: 'Account Created',
-        description: 'You have been successfully signed up.',
+        title: 'حساب کاربری ایجاد شد',
+        description: 'ثبت نام شما با موفقیت انجام شد.',
       });
       router.push('/dashboard');
     } catch (error: any) {
       toast({
         variant: 'destructive',
-        title: 'Signup Failed',
-        description: error.message || 'An unknown error occurred.',
+        title: 'ثبت نام ناموفق',
+        description: error.message || 'خطای ناشناخته‌ای رخ داد.',
       });
     } finally {
       setIsLoading(false);
@@ -104,14 +104,14 @@ export default function SignupPage() {
         <Link href="/" className="flex items-center gap-2 font-bold text-xl mb-4">
           <BookOpenCheck className="h-10 w-10 text-foreground" />
         </Link>
-        <h1 className="text-4xl font-bold tracking-tight">Create an Account</h1>
-        <p className="text-muted-foreground mt-2">Join CourseHub today to start learning or teaching.</p>
+        <h1 className="text-4xl font-bold tracking-tight">ایجاد حساب کاربری</h1>
+        <p className="text-muted-foreground mt-2">برای شروع یادگیری یا تدریس، همین امروز به کورس‌هاب بپیوندید.</p>
       </div>
       <Card className="w-full max-w-sm">
         <CardHeader>
-          <CardTitle className="text-2xl">Sign Up</CardTitle>
+          <CardTitle className="text-2xl">ثبت نام</CardTitle>
           <CardDescription>
-            Enter your information to create an account.
+            برای ایجاد حساب کاربری، اطلاعات خود را وارد کنید.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -122,7 +122,7 @@ export default function SignupPage() {
                 name="email"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Email</FormLabel>
+                    <FormLabel>ایمیل</FormLabel>
                     <FormControl>
                       <Input placeholder="name@example.com" {...field} disabled={isLoading} />
                     </FormControl>
@@ -135,7 +135,7 @@ export default function SignupPage() {
                 name="password"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Password</FormLabel>
+                    <FormLabel>رمز عبور</FormLabel>
                     <FormControl>
                       <Input type="password" placeholder="••••••••" {...field} disabled={isLoading} />
                     </FormControl>
@@ -148,7 +148,7 @@ export default function SignupPage() {
                 name="confirmPassword"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Confirm Password</FormLabel>
+                    <FormLabel>تکرار رمز عبور</FormLabel>
                     <FormControl>
                       <Input type="password" placeholder="••••••••" {...field} disabled={isLoading} />
                     </FormControl>
@@ -161,25 +161,26 @@ export default function SignupPage() {
                 name="role"
                 render={({ field }) => (
                   <FormItem className="space-y-3">
-                    <FormLabel>I am a...</FormLabel>
+                    <FormLabel>من یک ... هستم</FormLabel>
                     <FormControl>
                       <RadioGroup
                         onValueChange={field.onChange}
                         defaultValue={field.value}
                         className="flex space-x-4"
+                        dir="ltr"
                         disabled={isLoading}
                       >
                         <FormItem className="flex items-center space-x-3 space-y-0">
                           <FormControl>
                             <RadioGroupItem value="student" />
                           </FormControl>
-                          <FormLabel className="font-normal">Student</FormLabel>
+                          <FormLabel className="font-normal">دانشجو</FormLabel>
                         </FormItem>
                         <FormItem className="flex items-center space-x-3 space-y-0">
                           <FormControl>
                             <RadioGroupItem value="instructor" />
                           </FormControl>
-                          <FormLabel className="font-normal">Instructor</FormLabel>
+                          <FormLabel className="font-normal">استاد</FormLabel>
                         </FormItem>
                       </RadioGroup>
                     </FormControl>
@@ -188,14 +189,14 @@ export default function SignupPage() {
                 )}
               />
               <Button type="submit" className="w-full" disabled={isLoading}>
-                {isLoading ? "Creating Account..." : "Create Account"}
+                {isLoading ? "در حال ایجاد حساب..." : "ایجاد حساب"}
               </Button>
             </form>
           </Form>
           <div className="mt-4 text-center text-sm">
-            Already have an account?{' '}
+            قبلاً ثبت‌نام کرده‌اید؟{' '}
             <Link href="/login" className="underline font-medium hover:text-foreground/80">
-              Sign in
+              وارد شوید
             </Link>
           </div>
         </CardContent>

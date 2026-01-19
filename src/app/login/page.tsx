@@ -12,7 +12,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { BookOpenCheck } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
-
 export default function LoginPage() {
   const router = useRouter();
   const { toast } = useToast();
@@ -31,8 +30,8 @@ export default function LoginPage() {
     } catch (err: any) {
       toast({
         variant: "destructive",
-        title: "Login Failed",
-        description: "Invalid email or password. Please try again.",
+        title: "ورود ناموفق",
+        description: "ایمیل یا رمز عبور نامعتبر است. لطفاً دوباره تلاش کنید.",
       });
     } finally {
       setIsLoading(false);
@@ -45,20 +44,20 @@ export default function LoginPage() {
          <Link href="/" className="flex items-center gap-2 font-bold text-xl mb-4">
             <BookOpenCheck className="h-10 w-10 text-foreground" />
          </Link>
-        <h1 className="text-4xl font-bold tracking-tight">Welcome Back</h1>
-        <p className="text-muted-foreground mt-2">Sign in to continue your learning journey</p>
+        <h1 className="text-4xl font-bold tracking-tight">خوش آمدید</h1>
+        <p className="text-muted-foreground mt-2">برای ادامه سفر یادگیری خود وارد شوید</p>
       </div>
       <Card className="w-full max-w-sm">
         <CardHeader>
-          <CardTitle className="text-2xl">Sign In</CardTitle>
+          <CardTitle className="text-2xl">ورود به حساب کاربری</CardTitle>
           <CardDescription>
-            Enter your credentials to access your account.
+            برای دسترسی به حساب خود، اطلاعات خود را وارد کنید.
           </CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
+              <Label htmlFor="email">ایمیل</Label>
               <Input
                 id="email"
                 type="email"
@@ -70,7 +69,7 @@ export default function LoginPage() {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="password">Password</Label>
+              <Label htmlFor="password">رمز عبور</Label>
               <Input
                 id="password"
                 type="password"
@@ -86,13 +85,13 @@ export default function LoginPage() {
               className="w-full"
               disabled={isLoading}
             >
-              {isLoading ? "Signing in..." : "Sign In"}
+              {isLoading ? "در حال ورود..." : "ورود"}
             </Button>
           </form>
            <div className="mt-4 text-center text-sm">
-            Don&apos;t have an account?{' '}
+            حساب کاربری ندارید؟{' '}
             <Link href="/signup" className="underline font-medium hover:text-foreground/80">
-              Sign up
+              ثبت نام کنید
             </Link>
           </div>
         </CardContent>

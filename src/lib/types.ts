@@ -17,6 +17,7 @@ export interface Course {
   instructorId: string;
   instructorName: string;
   createdAt: Timestamp;
-  imageUrl: string;
-  imageHint: string;
+  coverImageUrl: string;
+  learningFileUrl: string;
+  imageHint?: string; // This can be removed if no longer used
 }

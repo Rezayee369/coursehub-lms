@@ -24,10 +24,28 @@ import {
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import type { Course } from '@/lib/types';
+import { Progress } from './ui/progress';
+
+const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
+const ACCEPTED_FILE_TYPES = ["application/pdf", "video/mp4"];
 
 const formSchema = z.object({
-  title: z.string().min(5, 'Title must be at least 5 characters long.'),
-  description: z.string().min(20, 'Description must be at least 20 characters long.'),
+  title: z.string().min(5, 'عنوان باید حداقل 5 کاراکتر باشد.'),
+  description: z.string().min(20, 'توضیحات باید حداقل 20 کاراکتر باشد.'),
+  coverImage: z
+    .instanceof(File)
+    .optional()
+    .refine(
+      (file) => !file || ACCEPTED_IMAGE_TYPES.includes(file.type),
+      ".jpg, .jpeg, .png and .webp files are accepted."
+    ),
+  learningFile: z
+    .instanceof(File)
+    .optional()
+    .refine(
+      (file) => !file || ACCEPTED_FILE_TYPES.includes(file.type),
+      ".pdf and .mp4 files are accepted."
+    ),
 });
 
 type FormData = z.infer<typeof formSchema>;
@@ -35,8 +53,9 @@ type FormData = z.infer<typeof formSchema>;
 interface EditCourseDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onUpdate: (data: FormData) => Promise<void>;
+  onUpdate: (data: Partial<FormData>) => Promise<void>;
   course: Course;
+  uploadProgress: number | null;
 }
 
 export default function EditCourseDialog({
@@ -44,8 +63,9 @@ export default function EditCourseDialog({
   onOpenChange,
   onUpdate,
   course,
+  uploadProgress,
 }: EditCourseDialogProps) {
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const isSubmitting = uploadProgress !== null;
 
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
@@ -54,7 +74,7 @@ export default function EditCourseDialog({
       description: course.description,
     },
   });
-
+  
   useEffect(() => {
     if (course) {
       form.reset({
@@ -62,25 +82,35 @@ export default function EditCourseDialog({
         description: course.description,
       });
     }
-  }, [course, form]);
+  }, [course, form, open]);
 
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>, field: any) => {
+    if (e.target.files && e.target.files.length > 0) {
+      field.onChange(e.target.files[0]);
+    }
+  };
 
   async function onSubmit(values: FormData) {
-    setIsSubmitting(true);
-    try {
-      await onUpdate(values);
-    } finally {
-      setIsSubmitting(false);
+    const changedValues: Partial<FormData> = {};
+    if (values.title !== course.title) changedValues.title = values.title;
+    if (values.description !== course.description) changedValues.description = values.description;
+    if (values.coverImage) changedValues.coverImage = values.coverImage;
+    if (values.learningFile) changedValues.learningFile = values.learningFile;
+
+    if(Object.keys(changedValues).length > 0) {
+      await onUpdate(changedValues);
+    } else {
+        onOpenChange(false);
     }
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={(isOpen) => { if (!isSubmitting) onOpenChange(isOpen)}}>
       <DialogContent className="sm:max-w-[480px]">
         <DialogHeader>
-          <DialogTitle className="text-2xl">Edit Course</DialogTitle>
+          <DialogTitle className="text-2xl">ویرایش دوره</DialogTitle>
           <DialogDescription>
-            Update the details for your course below.
+            جزئیات دوره خود را در زیر به‌روزرسانی کنید.
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
@@ -90,9 +120,9 @@ export default function EditCourseDialog({
               name="title"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Course Title</FormLabel>
+                  <FormLabel>عنوان دوره</FormLabel>
                   <FormControl>
-                    <Input placeholder="e.g., Introduction to Web Development" {...field} />
+                    <Input placeholder="مثلاً: مقدمه‌ای بر توسعه وب" {...field} disabled={isSubmitting} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -103,24 +133,60 @@ export default function EditCourseDialog({
               name="description"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Course Description</FormLabel>
+                  <FormLabel>توضیحات دوره</FormLabel>
                   <FormControl>
                     <Textarea
-                      placeholder="Describe your course in a few sentences..."
+                      placeholder="دوره خود را در چند جمله توصیف کنید..."
                       className="min-h-[120px]"
                       {...field}
+                      disabled={isSubmitting}
                     />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
             />
+            <FormField
+                control={form.control}
+                name="coverImage"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>تصویر کاور جدید (اختیاری)</FormLabel>
+                    <FormControl>
+                      <Input type="file" accept="image/*" onChange={(e) => handleFileChange(e, field)} disabled={isSubmitting} />
+                    </FormControl>
+                     <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="learningFile"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>فایل محتوای جدید (اختیاری)</FormLabel>
+                    <FormControl>
+                      <Input type="file" accept=".pdf,.mp4" onChange={(e) => handleFileChange(e, field)} disabled={isSubmitting}/>
+                    </FormControl>
+                     <FormMessage />
+                  </FormItem>
+                )}
+              />
+            
+             {isSubmitting && (
+                <div className="space-y-2">
+                    <Label>در حال بارگذاری فایل‌ها...</Label>
+                    <Progress value={uploadProgress} />
+                    <p className="text-sm text-muted-foreground text-center">{Math.round(uploadProgress ?? 0)}%</p>
+                </div>
+              )}
+
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-                Cancel
+              <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={isSubmitting}>
+                انصراف
               </Button>
               <Button type="submit" disabled={isSubmitting}>
-                {isSubmitting ? "Saving Changes..." : "Save Changes"}
+                {isSubmitting ? "در حال ذخیره..." : "ذخیره تغییرات"}
               </Button>
             </DialogFooter>
           </form>

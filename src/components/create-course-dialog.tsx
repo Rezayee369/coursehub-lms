@@ -23,14 +23,28 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { useToast } from '@/hooks/use-toast';
-import { generateCourseDescription } from '@/ai/flows/generate-course-description';
-import { Loader2, Sparkles } from 'lucide-react';
+import { Progress } from './ui/progress';
 
+const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
+const ACCEPTED_FILE_TYPES = ["application/pdf", "video/mp4"];
 
 const formSchema = z.object({
-  title: z.string().min(5, 'Title must be at least 5 characters long.'),
-  description: z.string().min(20, 'Description must be at least 20 characters long.'),
+  title: z.string().min(5, 'عنوان باید حداقل 5 کاراکتر باشد.'),
+  description: z.string().min(20, 'توضیحات باید حداقل 20 کاراکتر باشد.'),
+  coverImage: z
+    .instanceof(File)
+    .refine((file) => file?.size > 0, 'تصویر کاور الزامی است.')
+    .refine(
+      (file) => ACCEPTED_IMAGE_TYPES.includes(file?.type),
+      ".jpg, .jpeg, .png and .webp files are accepted."
+    ),
+  learningFile: z
+    .instanceof(File)
+    .refine((file) => file?.size > 0, 'فایل آموزشی الزامی است.')
+    .refine(
+      (file) => ACCEPTED_FILE_TYPES.includes(file?.type),
+      ".pdf and .mp4 files are accepted."
+    ),
 });
 
 type FormData = z.infer<typeof formSchema>;
@@ -39,69 +53,45 @@ interface CreateCourseDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onCreate: (data: FormData) => Promise<void>;
+  uploadProgress: number | null;
 }
 
 export default function CreateCourseDialog({
   open,
   onOpenChange,
   onCreate,
+  uploadProgress,
 }: CreateCourseDialogProps) {
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isGenerating, setIsGenerating] = useState(false);
-  const { toast } = useToast();
+  const isSubmitting = uploadProgress !== null;
 
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
     defaultValues: {
       title: '',
       description: '',
+      coverImage: undefined,
+      learningFile: undefined,
     },
   });
-  
-  const handleGenerateDescription = async () => {
-    const title = form.getValues('title');
-    if (!title) {
-      form.setError('title', {
-        type: 'manual',
-        message: 'Please enter a title first to generate a description.',
-      });
-      return;
-    }
-    setIsGenerating(true);
-    try {
-      const result = await generateCourseDescription({ prompt: title });
-      form.setValue('description', result.description, { shouldValidate: true });
-    } catch (error) {
-      toast({
-        variant: 'destructive',
-        title: 'AI Generation Failed',
-        description: 'Could not generate a description. Please try again.',
-      });
-    } finally {
-      setIsGenerating(false);
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>, field: any) => {
+    if (e.target.files && e.target.files.length > 0) {
+      field.onChange(e.target.files[0]);
     }
   };
 
-
   async function onSubmit(values: FormData) {
-    setIsSubmitting(true);
-    try {
-      await onCreate(values);
-      form.reset();
-    } catch (error) {
-      // Toast is handled in the parent component
-    } finally {
-      setIsSubmitting(false);
-    }
+    await onCreate(values);
+    form.reset();
   }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[480px]">
         <DialogHeader>
-          <DialogTitle className="text-2xl">Create a New Course</DialogTitle>
+          <DialogTitle className="text-2xl">ایجاد دوره جدید</DialogTitle>
           <DialogDescription>
-            Fill out the details below to create your new course. You can use our AI to help you write a great description.
+            برای ایجاد دوره جدید، جزئیات زیر را تکمیل کنید.
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
@@ -111,56 +101,74 @@ export default function CreateCourseDialog({
               name="title"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Course Title</FormLabel>
+                  <FormLabel>عنوان دوره</FormLabel>
                   <FormControl>
-                    <Input placeholder="e.g., Introduction to Web Development" {...field} />
+                    <Input placeholder="مثلاً: مقدمه‌ای بر توسعه وب" {...field} disabled={isSubmitting} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
             />
-            <div className="space-y-2">
-               <div className="flex items-center justify-between">
-                <FormLabel htmlFor="description">Course Description</FormLabel>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={handleGenerateDescription}
-                  disabled={isGenerating}
-                >
-                  {isGenerating ? (
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  ) : (
-                    <Sparkles className="mr-2 h-4 w-4" />
-                  )}
-                  Generate with AI
-                </Button>
-              </div>
-              <FormField
+             <FormField
                 control={form.control}
                 name="description"
                 render={({ field }) => (
                   <FormItem>
+                    <FormLabel>توضیحات دوره</FormLabel>
                     <FormControl>
                       <Textarea
                         id="description"
-                        placeholder="Describe your course in a few sentences..."
+                        placeholder="دوره خود را در چند جمله توصیف کنید..."
                         className="min-h-[120px]"
                         {...field}
+                        disabled={isSubmitting}
                       />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
               />
-            </div>
+              <FormField
+                control={form.control}
+                name="coverImage"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>تصویر کاور دوره</FormLabel>
+                    <FormControl>
+                      <Input type="file" accept="image/*" onChange={(e) => handleFileChange(e, field)} disabled={isSubmitting} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="learningFile"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>فایل محتوای آموزشی (PDF, MP4)</FormLabel>
+                    <FormControl>
+                      <Input type="file" accept=".pdf,.mp4" onChange={(e) => handleFileChange(e, field)} disabled={isSubmitting}/>
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              {isSubmitting && (
+                <div className="space-y-2">
+                    <Label>در حال بارگذاری فایل‌ها...</Label>
+                    <Progress value={uploadProgress} />
+                    <p className="text-sm text-muted-foreground text-center">{Math.round(uploadProgress ?? 0)}%</p>
+                </div>
+              )}
+
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-                Cancel
+              <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={isSubmitting}>
+                انصراف
               </Button>
               <Button type="submit" disabled={isSubmitting}>
-                {isSubmitting ? "Creating Course..." : "Create Course"}
+                {isSubmitting ? "در حال ایجاد دوره..." : "ایجاد دوره"}
               </Button>
             </DialogFooter>
           </form>

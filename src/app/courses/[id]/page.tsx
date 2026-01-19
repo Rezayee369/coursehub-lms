@@ -3,15 +3,17 @@
 import { useState, useEffect } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { doc, getDoc, updateDoc, deleteDoc, arrayUnion, arrayRemove } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
+import { db, storage } from '@/lib/firebase';
+import { ref, uploadBytesResumable, getDownloadURL, deleteObject } from 'firebase/storage';
 import { useAuth } from '@/hooks/use-auth';
-import type { Course, UserProfile } from '@/lib/types';
+import type { Course } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
 import Image from 'next/image';
-import { ArrowLeft, BookOpen, Calendar, Edit, ImageOff, Trash2, User } from 'lucide-react';
+import { ArrowLeft, BookOpen, Calendar, Edit, ImageOff, Trash2, User, Download } from 'lucide-react';
 import { format } from 'date-fns';
+import { faIR } from 'date-fns/locale';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -37,26 +39,29 @@ export default function CourseDetailPage() {
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [showEditDialog, setShowEditDialog] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
 
   const courseId = params.id as string;
 
+  const fetchCourse = async () => {
+    setLoading(true);
+    const courseDocRef = doc(db, 'courses', courseId);
+    const courseDoc = await getDoc(courseDocRef);
+
+    if (courseDoc.exists()) {
+      setCourse({ id: courseDoc.id, ...courseDoc.data() } as Course);
+    } else {
+      toast({ variant: 'destructive', title: 'دوره یافت نشد' });
+      router.push('/dashboard');
+    }
+    setLoading(false);
+  };
+
   useEffect(() => {
     if (courseId) {
-      const fetchCourse = async () => {
-        setLoading(true);
-        const courseDocRef = doc(db, 'courses', courseId);
-        const courseDoc = await getDoc(courseDocRef);
-
-        if (courseDoc.exists()) {
-          setCourse({ id: courseDoc.id, ...courseDoc.data() } as Course);
-        } else {
-          toast({ variant: 'destructive', title: 'Course not found' });
-          router.push('/dashboard');
-        }
-        setLoading(false);
-      };
       fetchCourse();
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [courseId, router, toast]);
 
   useEffect(() => {
@@ -72,15 +77,15 @@ export default function CourseDetailPage() {
     try {
       if (isEnrolled) {
         await updateDoc(userDocRef, { enrolledCourses: arrayRemove(course.id) });
-        toast({ title: 'Unenrolled', description: `You have been unenrolled from ${course.title}.` });
+        toast({ title: 'لغو ثبت‌نام', description: `شما از دوره ${course.title} لغو ثبت‌نام شدید.` });
         setIsEnrolled(false);
       } else {
         await updateDoc(userDocRef, { enrolledCourses: arrayUnion(course.id) });
-        toast({ title: 'Enrolled!', description: `You have successfully enrolled in ${course.title}.` });
+        toast({ title: 'ثبت‌نام موفق', description: `شما با موفقیت در دوره ${course.title} ثبت‌نام کردید.` });
         setIsEnrolled(true);
       }
     } catch (error) {
-      toast({ variant: 'destructive', title: 'Error', description: 'Could not update enrollment.' });
+      toast({ variant: 'destructive', title: 'خطا', description: 'امکان به‌روزرسانی وضعیت ثبت‌نام وجود ندارد.' });
     } finally {
       setIsEnrolling(false);
     }
@@ -90,28 +95,88 @@ export default function CourseDetailPage() {
     if (!course) return;
     setIsDeleting(true);
     try {
+      // Delete files from storage first
+      const coverImageRef = ref(storage, course.coverImageUrl);
+      await deleteObject(coverImageRef).catch(e => console.warn("Could not delete cover image:", e));
+      const learningFileRef = ref(storage, course.learningFileUrl);
+      await deleteObject(learningFileRef).catch(e => console.warn("Could not delete learning file:", e));
+
+      // Then delete firestore document
       await deleteDoc(doc(db, 'courses', course.id));
-      toast({ title: 'Course Deleted', description: 'The course has been successfully deleted.' });
+      
+      toast({ title: 'دوره حذف شد', description: 'دوره با موفقیت حذف شد.' });
       router.push('/dashboard');
     } catch (error) {
-      toast({ variant: 'destructive', title: 'Error', description: 'Could not delete the course.' });
+      toast({ variant: 'destructive', title: 'خطا', description: 'امکان حذف دوره وجود ندارد.' });
       setIsDeleting(false);
       setShowDeleteConfirm(false);
     }
   };
 
-  const handleUpdateCourse = async (data: { title: string; description: string }) => {
+  const uploadFile = (file: File, path: string): Promise<string> => {
+    return new Promise((resolve, reject) => {
+      const storageRef = ref(storage, path);
+      const uploadTask = uploadBytesResumable(storageRef, file);
+
+      uploadTask.on('state_changed',
+        (snapshot) => {
+          const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
+          setUploadProgress(progress);
+        },
+        (error) => {
+          reject(error);
+        },
+        async () => {
+          const downloadURL = await getDownloadURL(uploadTask.snapshot.ref);
+          resolve(downloadURL);
+        }
+      );
+    });
+  };
+
+  const handleUpdateCourse = async (data: { title?: string; description?: string; coverImage?: File; learningFile?: File }) => {
     if (!course) return;
-    const courseDocRef = doc(db, 'courses', course.id);
+    setUploadProgress(0);
+
     try {
-      await updateDoc(courseDocRef, data);
-      setCourse(prev => prev ? { ...prev, ...data } : null);
-      toast({ title: 'Course Updated', description: 'Your course has been successfully updated.' });
+      const dataToUpdate: any = {};
+      if (data.title) dataToUpdate.title = data.title;
+      if (data.description) dataToUpdate.description = data.description;
+
+      if(data.coverImage) {
+        const newCoverImagePath = `courses/${course.id}/cover-${data.coverImage.name}`;
+        dataToUpdate.coverImageUrl = await uploadFile(data.coverImage, newCoverImagePath);
+        // Optionally delete old file
+        const oldCoverRef = ref(storage, course.coverImageUrl);
+        deleteObject(oldCoverRef).catch(e => console.log("Old cover image could not be deleted or did not exist", e));
+      }
+      
+      setUploadProgress(data.coverImage && data.learningFile ? 50 : 100);
+
+      if(data.learningFile) {
+        const newLearningFilePath = `courses/${course.id}/content-${data.learningFile.name}`;
+        dataToUpdate.learningFileUrl = await uploadFile(data.learningFile, newLearningFilePath);
+        // Optionally delete old file
+        const oldFileRef = ref(storage, course.learningFileUrl);
+        deleteObject(oldFileRef).catch(e => console.log("Old learning file could not be deleted or did not exist", e));
+      }
+
+      setUploadProgress(100);
+
+      const courseDocRef = doc(db, 'courses', course.id);
+      await updateDoc(courseDocRef, dataToUpdate);
+
+      setCourse(prev => prev ? { ...prev, ...dataToUpdate } : null);
+      toast({ title: 'دوره به‌روزرسانی شد', description: 'دوره شما با موفقیت به‌روزرسانی شد.' });
       setShowEditDialog(false);
+
     } catch (error) {
-      toast({ variant: 'destructive', title: 'Error', description: 'Could not update the course.' });
+      toast({ variant: 'destructive', title: 'خطا', description: 'امکان به‌روزرسانی دوره وجود ندارد.' });
+    } finally {
+        setUploadProgress(null);
     }
   };
+
 
   if (loading) {
     return (
@@ -133,30 +198,40 @@ export default function CourseDetailPage() {
   return (
     <div className="p-4 md:p-6 lg:p-8">
       <Button variant="ghost" onClick={() => router.back()} className="mb-8">
-        <ArrowLeft className="mr-2 h-4 w-4" />
-        Back to Courses
+        <ArrowLeft className="ml-2 h-4 w-4" />
+        بازگشت به دوره‌ها
       </Button>
 
       <div className="grid md:grid-cols-3 gap-8 lg:gap-12">
         <div className="md:col-span-2 space-y-6">
           <h1 className="text-4xl font-bold tracking-tight">{course.title}</h1>
-          <div className="flex items-center text-muted-foreground space-x-6 text-sm">
+          <div className="flex items-center text-muted-foreground space-x-6 text-sm" dir="ltr">
             <div className="flex items-center">
               <User className="mr-2 h-4 w-4" />
               <span>{course.instructorName}</span>
             </div>
             <div className="flex items-center">
               <Calendar className="mr-2 h-4 w-4" />
-              <span>Created on {format(course.createdAt.toDate(), 'PPP')}</span>
+              <span>ایجاد شده در {format(course.createdAt.toDate(), 'PPP', { locale: faIR })}</span>
             </div>
           </div>
           <p className="text-lg text-muted-foreground leading-relaxed">{course.description}</p>
+          
+          {isEnrolled && (
+            <Button asChild>
+                <a href={course.learningFileUrl} target="_blank" rel="noopener noreferrer">
+                    <Download className="ml-2 h-4 w-4" />
+                    دانلود محتوای دوره
+                </a>
+            </Button>
+          )}
+
         </div>
         
         <div className="md:col-span-1 space-y-4">
           <div className="relative w-full aspect-video rounded-lg overflow-hidden bg-muted">
-            {course.imageUrl ? (
-              <Image src={course.imageUrl} alt={course.title} fill className="object-cover" />
+            {course.coverImageUrl ? (
+              <Image src={course.coverImageUrl} alt={course.title} fill className="object-cover" />
             ) : (
               <div className="w-full h-full flex items-center justify-center">
                 <ImageOff className="h-12 w-12 text-muted-foreground" />
@@ -167,18 +242,18 @@ export default function CourseDetailPage() {
           {profile?.role === 'student' && (
             <Button onClick={handleEnroll} disabled={isEnrolling} className="w-full">
               {isEnrolling 
-                ? (isEnrolled ? "Unenrolling..." : "Enrolling...") 
-                : (isEnrolled ? "Unenroll" : "Enroll Now")}
+                ? (isEnrolled ? "در حال لغو ثبت‌نام..." : "در حال ثبت‌نام...") 
+                : (isEnrolled ? "لغو ثبت‌نام" : "ثبت‌نام در دوره")}
             </Button>
           )}
 
           {isOwner && (
             <div className="flex gap-2">
               <Button variant="outline" onClick={() => setShowEditDialog(true)} className="w-full">
-                <Edit className="mr-2 h-4 w-4" /> Edit
+                <Edit className="ml-2 h-4 w-4" /> ویرایش
               </Button>
               <Button variant="destructive" onClick={() => setShowDeleteConfirm(true)} className="w-full">
-                <Trash2 className="mr-2 h-4 w-4" /> Delete
+                <Trash2 className="ml-2 h-4 w-4" /> حذف
               </Button>
             </div>
           )}
@@ -191,21 +266,22 @@ export default function CourseDetailPage() {
           onOpenChange={setShowEditDialog}
           onUpdate={handleUpdateCourse}
           course={course}
+          uploadProgress={uploadProgress}
         />
       )}
 
       <AlertDialog open={showDeleteConfirm} onOpenChange={setShowDeleteConfirm}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+            <AlertDialogTitle>آیا کاملاً مطمئن هستید؟</AlertDialogTitle>
             <AlertDialogDescription>
-              This action cannot be undone. This will permanently delete this course and all of its data.
+              این عمل قابل بازگشت نیست. این کار به طور دائم این دوره و تمام داده‌های آن را حذف می‌کند.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>
+            <AlertDialogCancel disabled={isDeleting}>انصراف</AlertDialogCancel>
             <AlertDialogAction onClick={handleDeleteCourse} disabled={isDeleting}>
-              {isDeleting ? "Deleting..." : "Yes, delete course"}
+              {isDeleting ? "در حال حذف..." : "بله، دوره را حذف کن"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

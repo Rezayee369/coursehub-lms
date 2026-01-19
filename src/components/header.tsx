@@ -7,7 +7,7 @@ export default function Header() {
       <div className="md:hidden">
         <SidebarTrigger />
       </div>
-      <h1 className="text-xl font-semibold">Dashboard</h1>
+      <h1 className="text-xl font-semibold">داشبورد</h1>
     </header>
   );
 }

@@ -19,13 +19,12 @@ export default function CourseCard({ course }: CourseCardProps) {
     <Link href={`/courses/${course.id}`} className="block h-full group">
       <Card className="flex flex-col overflow-hidden h-full transition-all duration-300 group-hover:-translate-y-1 group-hover:shadow-xl">
         <div className="relative w-full h-48 bg-muted overflow-hidden">
-          {course.imageUrl ? (
+          {course.coverImageUrl ? (
             <Image
-              src={course.imageUrl}
+              src={course.coverImageUrl}
               alt={course.title}
               fill
               className="object-cover transition-transform duration-300 group-hover:scale-105"
-              data-ai-hint={course.imageHint}
             />
           ) : (
             <div className="w-full h-full flex items-center justify-center">
@@ -39,7 +38,7 @@ export default function CourseCard({ course }: CourseCardProps) {
         </CardHeader>
         <CardFooter className="mt-auto">
           <div className="flex items-center text-sm text-muted-foreground">
-            <User className="mr-2 h-4 w-4" />
+            <User className="ml-2 h-4 w-4" />
             <span>{course.instructorName}</span>
           </div>
         </CardFooter>

@@ -9,6 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Skeleton } from './ui/skeleton';
 import { format } from 'date-fns';
+import { faIR } from 'date-fns/locale';
 
 export default function AdminDashboard() {
   const [users, setUsers] = useState<UserProfile[]>([]);
@@ -39,9 +40,16 @@ export default function AdminDashboard() {
   }, []);
   
   const formatDate = (timestamp: any) => {
-    if (!timestamp) return 'N/A';
-    return format(timestamp.toDate(), 'PPP');
+    if (!timestamp) return 'نامشخص';
+    return format(timestamp.toDate(), 'PPP', { locale: faIR });
   };
+  
+  const getRoleInPersian = (role: string) => {
+    if (role === 'student') return 'دانشجو';
+    if (role === 'instructor') return 'استاد';
+    if (role === 'admin') return 'مدیر';
+    return role;
+  }
 
   if (loading) {
     return (
@@ -55,29 +63,29 @@ export default function AdminDashboard() {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight">Admin Overview</h1>
+        <h1 className="text-3xl font-bold tracking-tight">نمای کلی ادمین</h1>
         <p className="text-muted-foreground mt-1">
-          Manage all users and courses on the platform.
+          تمام کاربران و دوره‌های پلتفرم را مدیریت کنید.
         </p>
       </div>
-      <Tabs defaultValue="courses">
+      <Tabs defaultValue="courses" className="w-full">
         <TabsList className="grid w-full grid-cols-2">
-          <TabsTrigger value="courses">Courses ({courses.length})</TabsTrigger>
-          <TabsTrigger value="users">Users ({users.length})</TabsTrigger>
+          <TabsTrigger value="courses">دوره‌ها ({courses.length})</TabsTrigger>
+          <TabsTrigger value="users">کاربران ({users.length})</TabsTrigger>
         </TabsList>
         <TabsContent value="courses">
           <Card>
             <CardHeader>
-              <CardTitle>All Courses</CardTitle>
-              <CardDescription>A complete list of all courses on the platform.</CardDescription>
+              <CardTitle>تمام دوره‌ها</CardTitle>
+              <CardDescription>لیست کامل تمام دوره‌های موجود در پلتفرم.</CardDescription>
             </CardHeader>
             <CardContent>
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Title</TableHead>
-                    <TableHead>Instructor</TableHead>
-                    <TableHead>Created At</TableHead>
+                    <TableHead>عنوان</TableHead>
+                    <TableHead>استاد</TableHead>
+                    <TableHead>تاریخ ایجاد</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -96,23 +104,23 @@ export default function AdminDashboard() {
         <TabsContent value="users">
           <Card>
             <CardHeader>
-              <CardTitle>All Users</CardTitle>
-              <CardDescription>A complete list of all users on the platform.</CardDescription>
+              <CardTitle>تمام کاربران</CardTitle>
+              <CardDescription>لیست کامل تمام کاربران موجود در پلتفرم.</CardDescription>
             </CardHeader>
             <CardContent>
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Email</TableHead>
-                    <TableHead>Role</TableHead>
-                    <TableHead>Joined At</TableHead>
+                    <TableHead>ایمیل</TableHead>
+                    <TableHead>نقش</TableHead>
+                    <TableHead>تاریخ عضویت</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {users.map((user) => (
                     <TableRow key={user.uid}>
                       <TableCell className="font-medium">{user.email}</TableCell>
-                      <TableCell className="capitalize">{user.role}</TableCell>
+                      <TableCell className="capitalize">{getRoleInPersian(user.role)}</TableCell>
                       <TableCell>{formatDate(user.createdAt)}</TableCell>
                     </TableRow>
                   ))}
