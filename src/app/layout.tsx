@@ -1,14 +1,22 @@
 import type { Metadata } from 'next';
-import { Vazirmatn } from 'next/font/google';
+import { Vazirmatn, PT_Sans } from 'next/font/google';
 import './globals.css';
 import { AuthProvider } from '@/providers/auth-provider';
 import { Toaster } from '@/components/ui/toaster';
 import { cn } from '@/lib/utils';
+import { ThemeProvider } from '@/providers/theme-provider';
+import { LanguageProvider } from '@/providers/language-provider';
 
 const vazirmatn = Vazirmatn({
   subsets: ['arabic', 'latin'],
   weight: ['400', '700'],
   variable: '--font-vazirmatn',
+});
+
+const ptSans = PT_Sans({
+  subsets: ['latin'],
+  weight: ['400', '700'],
+  variable: '--font-pt-sans',
 });
 
 export const metadata: Metadata = {
@@ -24,13 +32,26 @@ export default function RootLayout({
   return (
     <html lang="fa" dir="rtl" suppressHydrationWarning>
       <body
-        className={cn('min-h-screen font-sans antialiased', vazirmatn.variable)}
+        className={cn(
+          'min-h-screen font-sans antialiased',
+          vazirmatn.variable,
+          ptSans.variable
+        )}
         suppressHydrationWarning
       >
-        <AuthProvider>
-          {children}
-          <Toaster />
-        </AuthProvider>
+        <ThemeProvider
+          attribute="class"
+          defaultTheme="system"
+          enableSystem
+          disableTransitionOnChange
+        >
+          <LanguageProvider>
+            <AuthProvider>
+              {children}
+              <Toaster />
+            </AuthProvider>
+          </LanguageProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

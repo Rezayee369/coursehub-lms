@@ -1,22 +1,31 @@
+'use client';
+
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { BookOpenCheck, GraduationCap, PenTool, Zap } from 'lucide-react';
+import { useTranslation } from '@/providers/language-provider';
+import ThemeSwitcher from '@/components/theme-switcher';
+import LanguageSwitcher from '@/components/language-switcher';
 
 export default function LandingPage() {
+  const { t } = useTranslation();
+
   return (
     <div className="flex min-h-screen flex-col bg-background">
       <header className="container mx-auto flex h-20 items-center justify-between px-4">
         <Link href="/" className="flex items-center gap-2 font-bold text-xl">
           <BookOpenCheck className="h-8 w-8" />
-          کورس‌هاب
+          <span>{t('appName')}</span>
         </Link>
         <nav className="flex items-center gap-2">
+          <ThemeSwitcher />
+          <LanguageSwitcher />
           <Button variant="ghost" asChild>
-            <Link href="/login">ورود</Link>
+            <Link href="/login">{t('landing.login')}</Link>
           </Button>
           <Button asChild>
-            <Link href="/signup">شروع کنید</Link>
+            <Link href="/signup">{t('landing.getStarted')}</Link>
           </Button>
         </nav>
       </header>
@@ -25,17 +34,17 @@ export default function LandingPage() {
         <section className="py-24 text-center md:py-32 lg:py-40">
           <div className="container">
             <h1 className="text-4xl font-extrabold tracking-tighter sm:text-6xl md:text-7xl lg:text-8xl">
-              دانش، به زبان ساده.
+              {t('landing.heroTitle')}
             </h1>
             <p className="mx-auto mt-6 max-w-2xl text-lg text-muted-foreground">
-              پلتفرم یادگیری ممتاز برای دانشجوی مدرن و استاد بلندپرواز. ساده، متمرکز و قدرتمend.
+              {t('landing.heroSubtitle')}
             </p>
             <div className="mt-8 flex justify-center gap-4">
               <Button size="lg" asChild>
-                <Link href="/signup">رایگان شروع کنید</Link>
+                <Link href="/signup">{t('landing.startFree')}</Link>
               </Button>
               <Button size="lg" variant="outline">
-                مرور دوره‌ها
+                {t('landing.browseCourses')}
               </Button>
             </div>
           </div>
@@ -45,10 +54,10 @@ export default function LandingPage() {
           <div className="container">
             <div className="mb-16 text-center">
               <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">
-                همه چیز برای موفقیت شما
+                {t('landing.featuresTitle')}
               </h2>
               <p className="mt-4 text-lg text-muted-foreground">
-                مجموعه‌ای قدرتمند از ابزارها برای دانشجویان و اساتید.
+                {t('landing.featuresSubtitle')}
               </p>
             </div>
             <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
@@ -57,11 +66,11 @@ export default function LandingPage() {
                   <div className="rounded-full bg-primary/10 p-3 flex-shrink-0">
                     <GraduationCap className="h-6 w-6 text-foreground" />
                   </div>
-                  <CardTitle className="text-xl">یاد بگیرید و رشد کنید</CardTitle>
+                  <CardTitle className="text-xl">{t('landing.feature1Title')}</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <p className="text-muted-foreground">
-                    به کتابخانه‌ای وسیع از دوره‌های متخصصان صنعت دسترسی پیدا کنید. با سرعت خودتان یاد بگیرید و به اهداف شخصی و حرفه‌ای خود برسید.
+                    {t('landing.feature1Desc')}
                   </p>
                 </CardContent>
               </Card>
@@ -70,11 +79,11 @@ export default function LandingPage() {
                   <div className="rounded-full bg-primary/10 p-3 flex-shrink-0">
                     <PenTool className="h-6 w-6 text-foreground" />
                   </div>
-                  <CardTitle className="text-xl">استاد شوید</CardTitle>
+                  <CardTitle className="text-xl">{t('landing.feature2Title')}</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <p className="text-muted-foreground">
-                    تخصص خود را با مخاطبان جهانی به اشتراک بگذارید. ابزارهای بصری ما ایجاد، مدیریت و فروش دوره‌های آنلاین شما را آسان می‌کنند.
+                    {t('landing.feature2Desc')}
                   </p>
                 </CardContent>
               </Card>
@@ -83,11 +92,11 @@ export default function LandingPage() {
                   <div className="rounded-full bg-primary/10 p-3 flex-shrink-0">
                     <Zap className="h-6 w-6 text-foreground" />
                   </div>
-                  <CardTitle className="text-xl">ابزارهای هوش مصنوعی</CardTitle>
+                  <CardTitle className="text-xl">{t('landing.feature3Title')}</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <p className="text-muted-foreground">
-                    از هوش مصنوعی مولد ما برای ایجاد توضیحات جذاب برای دوره و دریافت توصیه‌های شخصی‌سازی‌شده استفاده کنید.
+                    {t('landing.feature3Desc')}
                   </p>
                 </CardContent>
               </Card>
@@ -98,10 +107,10 @@ export default function LandingPage() {
 
       <footer className="border-t">
         <div className="container flex h-16 items-center justify-between text-sm text-muted-foreground">
-          <p>&copy; {new Date().getFullYear()} کورس‌هاب. تمام حقوق محفوظ است.</p>
+          <p>&copy; {new Date().getFullYear()} {t('appName')}. {t('landing.footerRights')}</p>
           <div className="flex gap-4">
-            <Link href="#" className="hover:text-foreground">شرایط خدمات</Link>
-            <Link href="#" className="hover:text-foreground">سیاست حفظ حریم خصوصی</Link>
+            <Link href="#" className="hover:text-foreground">{t('landing.footerTerms')}</Link>
+            <Link href="#" className="hover:text-foreground">{t('landing.footerPrivacy')}</Link>
           </div>
         </div>
       </footer>
