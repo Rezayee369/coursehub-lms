@@ -23,6 +23,10 @@ interface HomeworkManagerProps {
 }
 
 export default function HomeworkManager({ courseId, profile, isEnrolled }: HomeworkManagerProps) {
+  if (!profile) {
+    return <Skeleton className="h-48 w-full" />;
+  }
+  
   const [homeworks, setHomeworks] = useState<Homework[]>([]);
   const [submissions, setSubmissions] = useState<Record<string, HomeworkSubmission>>({});
   const [loading, setLoading] = useState(true);

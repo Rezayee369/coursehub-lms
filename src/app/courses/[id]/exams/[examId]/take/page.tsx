@@ -113,12 +113,16 @@ export default function TakeExamPage() {
     setIsLoading(true);
 
     let score = 0;
-    exam.questions.forEach((q, index) => {
-        const selectedAnswer = parseInt(data[`question_${index}`], 10);
-        if (selectedAnswer === q.correctAnswerIndex) {
-            score++;
-        }
-    });
+    const totalQuestions = exam.questions?.length || 0;
+
+    if (totalQuestions > 0) {
+        exam.questions.forEach((q, index) => {
+            const selectedAnswer = parseInt(data[`question_${index}`], 10);
+            if (selectedAnswer === q.correctAnswerIndex) {
+                score++;
+            }
+        });
+    }
 
     try {
         await addDoc(collection(db, 'examResults'), {
@@ -126,31 +130,33 @@ export default function TakeExamPage() {
             examId: exam.id,
             courseId: courseId,
             score: score,
-            totalQuestions: exam.questions.length,
+            totalQuestions: totalQuestions,
             submittedAt: serverTimestamp(),
         });
 
         // Gamification check
-        const scorePercentage = (score / exam.questions.length) * 100;
-        if (scorePercentage >= 90) {
-          const userDocRef = doc(db, 'users', user.uid);
-          const userDoc = await getDoc(userDocRef);
-          if (userDoc.exists()) {
-            const profile = userDoc.data() as UserProfile;
-            const newPoints = (profile.points || 0) + 10;
-            const newBadges = profile.badges || [];
-            if (!newBadges.includes('top_scorer')) {
-              newBadges.push('top_scorer');
+        if (totalQuestions > 0) {
+            const scorePercentage = (score / totalQuestions) * 100;
+            if (scorePercentage >= 90) {
+              const userDocRef = doc(db, 'users', user.uid);
+              const userDoc = await getDoc(userDocRef);
+              if (userDoc.exists()) {
+                const profile = userDoc.data() as UserProfile;
+                const newPoints = (profile.points || 0) + 10;
+                const newBadges = profile.badges || [];
+                if (!newBadges.includes('top_scorer')) {
+                  newBadges.push('top_scorer');
+                }
+                await updateDoc(userDocRef, {
+                  points: newPoints,
+                  badges: newBadges,
+                });
+                toast({
+                  title: t('exams.gamificationToast.title'),
+                  description: t('exams.gamificationToast.description'),
+                });
+              }
             }
-            await updateDoc(userDocRef, {
-              points: newPoints,
-              badges: newBadges,
-            });
-            toast({
-              title: t('exams.gamificationToast.title'),
-              description: t('exams.gamificationToast.description'),
-            });
-          }
         }
 
         setFinalScore(score);
@@ -173,6 +179,8 @@ export default function TakeExamPage() {
   }
 
   if (!exam) return null;
+
+  const totalQuestions = exam.questions?.length || 0;
 
   return (
     <div className="p-4 md:p-6 lg:p-8 max-w-3xl mx-auto">
@@ -201,43 +209,49 @@ export default function TakeExamPage() {
 
         <Form {...form}>
             <form ref={formRef} onSubmit={form.handleSubmit(onSubmit)} className="space-y-10">
-                {exam.questions.map((q, index) => (
-                    <FormField
-                        key={q.id}
-                        control={form.control}
-                        name={`question_${index}`}
-                        rules={{ required: t('takeExamPage.validation.required') }}
-                        render={({ field }) => (
-                            <FormItem className="space-y-4 p-6 border rounded-lg">
-                                <FormLabel className="text-base font-semibold">{t('createExamPage.question')} {index + 1}: {q.text}</FormLabel>
-                                <FormControl>
-                                <RadioGroup
-                                    onValueChange={field.onChange}
-                                    defaultValue={field.value}
-                                    className="space-y-2"
-                                >
-                                    {q.options.map((option, optionIndex) => (
-                                        <FormItem key={optionIndex} className="flex items-center space-x-reverse space-x-3 space-y-0 p-3 rounded-md hover:bg-muted transition-colors">
-                                            <FormControl>
-                                                <RadioGroupItem value={optionIndex.toString()} />
-                                            </FormControl>
-                                            <FormLabel className="font-normal w-full cursor-pointer">
-                                                {option}
-                                            </FormLabel>
-                                        </FormItem>
-                                    ))}
-                                </RadioGroup>
-                                </FormControl>
-                                <FormMessage />
-                            </FormItem>
-                        )}
-                    />
-                ))}
-                <div className="flex justify-end">
-                    <Button type="submit" size="lg" disabled={isLoading}>
-                        {isLoading ? t('takeExamPage.submitting') : t('takeExamPage.submit')}
-                    </Button>
-                </div>
+                {totalQuestions > 0 ? (
+                    exam.questions.map((q, index) => (
+                        <FormField
+                            key={q.id}
+                            control={form.control}
+                            name={`question_${index}`}
+                            rules={{ required: t('takeExamPage.validation.required') }}
+                            render={({ field }) => (
+                                <FormItem className="space-y-4 p-6 border rounded-lg">
+                                    <FormLabel className="text-base font-semibold">{t('createExamPage.question')} {index + 1}: {q.text}</FormLabel>
+                                    <FormControl>
+                                    <RadioGroup
+                                        onValueChange={field.onChange}
+                                        defaultValue={field.value}
+                                        className="space-y-2"
+                                    >
+                                        {q.options.map((option, optionIndex) => (
+                                            <FormItem key={optionIndex} className="flex items-center space-x-reverse space-x-3 space-y-0 p-3 rounded-md hover:bg-muted transition-colors">
+                                                <FormControl>
+                                                    <RadioGroupItem value={optionIndex.toString()} />
+                                                </FormControl>
+                                                <FormLabel className="font-normal w-full cursor-pointer">
+                                                    {option}
+                                                </FormLabel>
+                                            </FormItem>
+                                        ))}
+                                    </RadioGroup>
+                                    </FormControl>
+                                    <FormMessage />
+                                </FormItem>
+                            )}
+                        />
+                    ))
+                ) : (
+                    <p className="text-muted-foreground text-center py-8">{t('exams.empty')}</p>
+                )}
+                {totalQuestions > 0 && (
+                  <div className="flex justify-end">
+                      <Button type="submit" size="lg" disabled={isLoading}>
+                          {isLoading ? t('takeExamPage.submitting') : t('takeExamPage.submit')}
+                      </Button>
+                  </div>
+                )}
             </form>
         </Form>
         
@@ -246,7 +260,7 @@ export default function TakeExamPage() {
             <AlertDialogHeader>
                 <AlertDialogTitle>{t('takeExamPage.resultDialog.title')}</AlertDialogTitle>
                 <AlertDialogDescription>
-                {t('takeExamPage.resultDialog.description', { score: finalScore, total: exam.questions.length })}
+                {t('takeExamPage.resultDialog.description', { score: finalScore, total: totalQuestions })}
                 </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>

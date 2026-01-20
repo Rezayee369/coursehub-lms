@@ -28,6 +28,10 @@ interface ExamsManagerProps {
 }
 
 export default function ExamsManager({ courseId, profile, isEnrolled }: ExamsManagerProps) {
+  if (!profile) {
+    return <Skeleton className="h-48 w-full" />;
+  }
+
   const [exams, setExams] = useState<Exam[]>([]);
   const [results, setResults] = useState<Record<string, ExamResult>>({});
   const [loading, setLoading] = useState(true);

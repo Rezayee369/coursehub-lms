@@ -22,6 +22,10 @@ interface AttendanceManagerProps {
 }
 
 export default function AttendanceManager({ courseId, profile }: AttendanceManagerProps) {
+  if (!profile) {
+    return <Skeleton className="h-64 w-full" />;
+  }
+
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
   const { language } = useLanguage();

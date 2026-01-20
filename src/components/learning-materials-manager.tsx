@@ -28,6 +28,10 @@ interface LearningMaterialsManagerProps {
 }
 
 export default function LearningMaterialsManager({ courseId, profile, isEnrolled }: LearningMaterialsManagerProps) {
+  if (!profile) {
+    return <Skeleton className="h-48 w-full" />;
+  }
+  
   const [materials, setMaterials] = useState<LearningMaterial[]>([]);
   const [loading, setLoading] = useState(true);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
