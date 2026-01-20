@@ -22,17 +22,9 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   const [language, setLanguage] = useState<Lang>('en');
 
   useEffect(() => {
-    const stored = localStorage.getItem('lang') as Lang | null;
-    if (stored) {
-      setLanguage(stored);
-    }
-  }, []);
-
-  useEffect(() => {
     const dir = language === 'fa' ? 'rtl' : 'ltr';
     document.documentElement.lang = language;
     document.documentElement.dir = dir;
-    localStorage.setItem('lang', language);
   }, [language]);
 
   const t = useCallback((key: TranslationKey, vars: Record<string, string | number> = {}): string => {
