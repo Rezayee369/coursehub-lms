@@ -32,10 +32,12 @@ export function LanguageProvider({
 
   useEffect(() => {
     // This effect runs only on the client.
-    const storedLanguage = document.cookie
+    const cookieValue = (document.cookie || '')
       .split('; ')
       .find(row => row.startsWith(`${storageKey}=`))
-      ?.split('=')[1] as Lang | undefined;
+      ?.split('=')[1];
+      
+    const storedLanguage = cookieValue as Lang | undefined;
     
     if (storedLanguage && ['en', 'fa'].includes(storedLanguage)) {
       setLanguageState(storedLanguage);

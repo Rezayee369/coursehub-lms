@@ -34,10 +34,12 @@ export function ThemeProvider({
 
   useEffect(() => {
     // This effect runs only on the client.
-    const storedTheme = document.cookie
+    const cookieValue = (document.cookie || '')
       .split('; ')
       .find(row => row.startsWith(`${storageKey}=`))
-      ?.split('=')[1] as Theme | undefined;
+      ?.split('=')[1];
+
+    const storedTheme = cookieValue as Theme | undefined;
 
     if (storedTheme && ['light', 'dark', 'system'].includes(storedTheme)) {
       setThemeState(storedTheme);
