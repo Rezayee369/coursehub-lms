@@ -1,6 +1,7 @@
+
 import { getApp, getApps, initializeApp } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
-import { initializeFirestore, memoryLocalCache } from 'firebase/firestore';
+import { initializeFirestore, memoryLocalCache, getFirestore, type Firestore } from 'firebase/firestore';
 import { getStorage } from 'firebase/storage';
 
 const firebaseConfig = {
@@ -15,9 +16,20 @@ const firebaseConfig = {
 // Initialize Firebase
 const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
 const auth = getAuth(app);
-const db = initializeFirestore(app, {
-  localCache: memoryLocalCache(),
-});
 const storage = getStorage(app);
+
+let db: Firestore;
+
+// This setup prevents Firestore from being initialized multiple times,
+// which can happen in a development environment with hot-reloading.
+try {
+  db = initializeFirestore(app, {
+    localCache: memoryLocalCache(),
+  });
+} catch (e) {
+  // If it's already initialized, just get the instance.
+  // This is safe to do.
+  db = getFirestore(app);
+}
 
 export { app, auth, db, storage };
