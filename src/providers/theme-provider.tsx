@@ -30,7 +30,7 @@ export function ThemeProvider({
   storageKey = 'theme',
 }: ThemeProviderProps) {
   // Default to 'system' to avoid hydration mismatch. Client will update from cookie.
-  const [theme, setTheme] = useState<Theme>('system');
+  const [theme, setThemeState] = useState<Theme>('system');
 
   useEffect(() => {
     // This effect runs only on the client.
@@ -40,7 +40,7 @@ export function ThemeProvider({
       ?.split('=')[1] as Theme | undefined;
 
     if (storedTheme && ['light', 'dark', 'system'].includes(storedTheme)) {
-      setTheme(storedTheme);
+      setThemeState(storedTheme);
     }
   }, [storageKey]);
 
@@ -60,15 +60,17 @@ export function ThemeProvider({
     root.classList.add(theme);
   }, [theme]);
 
+  const setTheme = useCallback(
+    (newTheme: Theme) => {
+      document.cookie = `${storageKey}=${newTheme};path=/;max-age=31536000`;
+      setThemeState(newTheme);
+    },
+    [storageKey]
+  );
+
   const value: ThemeProviderState = {
     theme,
-    setTheme: useCallback(
-      (newTheme: Theme) => {
-        document.cookie = `${storageKey}=${newTheme};path=/;max-age=31536000`;
-        setTheme(newTheme);
-      },
-      [storageKey]
-    ),
+    setTheme,
   };
 
   return (

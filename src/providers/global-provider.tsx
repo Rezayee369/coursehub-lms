@@ -12,9 +12,7 @@ export function GlobalProvider({
   return (
     <AuthProvider>
       <ThemeProvider>
-        <LanguageProvider>
-          {children}
-        </LanguageProvider>
+        <LanguageProvider>{children}</LanguageProvider>
       </ThemeProvider>
     </AuthProvider>
   );
