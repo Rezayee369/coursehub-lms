@@ -1,6 +1,6 @@
 env:
   - variable: NEXT_PUBLIC_FIREBASE_API_KEY
-    value: "AIzaSyEiE9Fsi8AsvPcmYAAMTkA8NHNzZxEtfY"
+    value: "AIzaSyBjEe9Fi8AsvPcmYAAMTKA0NH2NrZxEtfY"
 
   - variable: NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN
     value: "lms-mvp-49624.firebaseapp.com"
