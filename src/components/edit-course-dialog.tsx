@@ -81,7 +81,7 @@ export default function EditCourseDialog({
       description: course?.description || '',
       category: course?.category || '',
       level: course?.level || 'Beginner',
-      coverImage: undefined, // این مهم است - باید undefined باشد نه ''
+      coverImage: undefined,
     },
   });
   

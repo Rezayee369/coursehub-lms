@@ -4,7 +4,7 @@ import { GlobalProvider } from '@/providers/global-provider';
 import { Toaster } from '@/components/ui/toaster';
 import { useEffect, useState } from 'react';
 
-export default function ClientShell({
+export function ClientShell({
   children,
   theme,
   language,

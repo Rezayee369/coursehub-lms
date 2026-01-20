@@ -1,13 +1,12 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { collection, query, where, orderBy, getDocs } from 'firebase/firestore';
-import { db, storage } from '@/lib/firebase';
-import { ref, getMetadata } from 'firebase/storage';
+import { collection, query, orderBy, getDocs } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
 import type { Homework, HomeworkSubmission, UserProfile } from '@/lib/types';
 import { Button } from './ui/button';
 import { useToast } from '@/hooks/use-toast';
-import { PlusCircle, Download, CheckCircle2, Clock, AlertCircle, Paperclip } from 'lucide-react';
+import { PlusCircle, Download, CheckCircle2, Clock, AlertCircle } from 'lucide-react';
 import { Skeleton } from './ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Alert, AlertDescription, AlertTitle } from './ui/alert';
@@ -40,12 +39,11 @@ export default function HomeworkManager({ courseId, profile, isEnrolled }: Homew
     try {
       // Fetch homework assignments
       const homeworkQuery = query(
-        collection(db, 'homework'),
-        where('courseId', '==', courseId)
+        collection(db, 'courses', courseId, 'homework'),
+        orderBy('createdAt', 'desc')
       );
       const homeworkSnapshot = await getDocs(homeworkQuery);
       const homeworksList = homeworkSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as Homework[];
-      homeworksList.sort((a,b) => b.createdAt.toMillis() - a.createdAt.toMillis());
       setHomeworks(homeworksList);
 
       // Fetch student's submissions for these assignments
@@ -78,7 +76,8 @@ export default function HomeworkManager({ courseId, profile, isEnrolled }: Homew
     } else {
       setLoading(false);
     }
-  }, [courseId, profile.uid, isInstructor, isEnrolled, toast, t]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [courseId, profile.uid, isInstructor, isEnrolled]);
 
   const handleOpenSubmitDialog = (homework: Homework) => {
     setSelectedHomework(homework);

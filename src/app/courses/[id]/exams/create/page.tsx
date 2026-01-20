@@ -66,8 +66,7 @@ export default function CreateExamPage() {
   async function onSubmit(values: FormData) {
     setIsLoading(true);
     try {
-        await addDoc(collection(db, 'exams'), {
-            courseId,
+        await addDoc(collection(db, 'courses', courseId, 'exams'), {
             title: values.title,
             duration: values.duration,
             questions: values.questions,

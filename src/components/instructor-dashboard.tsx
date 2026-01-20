@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { collection, getDocs, query, where, doc, setDoc, orderBy } from 'firebase/firestore';
+import { collection, getDocs, query, where, doc, setDoc, serverTimestamp, orderBy } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { useAuth } from '@/hooks/use-auth';
 import type { Course } from '@/lib/types';
@@ -12,7 +12,6 @@ import { PlusCircle, BookHeart } from 'lucide-react';
 import { Skeleton } from './ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
 import { useTranslation } from '@/providers/language-provider';
-import { getCloudinarySignature } from '@/app/actions/cloudinary';
 
 export default function InstructorDashboard() {
   const { user, profile } = useAuth();
@@ -55,6 +54,7 @@ export default function InstructorDashboard() {
     if (user) {
       fetchCourses();
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user]);
 
   const handleCreateCourse = async (data: { title: string; description: string; category: string; level: 'Beginner' | 'Intermediate' | 'Advanced'; coverImage: File; }) => {
@@ -74,21 +74,44 @@ export default function InstructorDashboard() {
       const courseId = courseDocRef.id;
       const folder = `courses/${courseId}`;
 
-      const { signature, timestamp } = await getCloudinarySignature(folder);
-      
       const formData = new FormData();
       formData.append('file', data.coverImage);
       formData.append('folder', folder);
-      formData.append('api_key', process.env.NEXT_PUBLIC_CLOUDINARY_API_KEY!);
-      formData.append('signature', signature);
-      formData.append('timestamp', timestamp.toString());
-      
+      formData.append('upload_preset', process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET!);
+
       const endpoint = `https://api.cloudinary.com/v1_1/${process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME}/image/upload`;
+
+      const uploadResult = await new Promise<{ secure_url: string; public_id: string }>((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', endpoint);
+
+        xhr.upload.addEventListener('progress', (e) => {
+          if (e.lengthComputable) {
+            const percentComplete = (e.loaded / e.total) * 100;
+            setUploadProgress(Math.round(percentComplete));
+          }
+        });
+
+        xhr.addEventListener('load', () => {
+          if (xhr.status === 200) {
+            try {
+              resolve(JSON.parse(xhr.responseText));
+            } catch (error) {
+              reject(new Error('Failed to parse Cloudinary response'));
+            }
+          } else {
+            reject(new Error(`Upload failed with status: ${xhr.statusText}`));
+          }
+        });
+
+        xhr.addEventListener('error', () => {
+          reject(new Error('Network error during upload'));
+        });
+
+        xhr.send(formData);
+      });
       
-      const res = await fetch(endpoint, { method: 'POST', body: formData });
-      if (!res.ok) throw new Error('Cloudinary upload failed');
-      const { secure_url, public_id } = await res.json();
-      setUploadProgress(100);
+      const { secure_url, public_id } = uploadResult;
 
       await setDoc(courseDocRef, {
         title: data.title,

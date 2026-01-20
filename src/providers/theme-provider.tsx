@@ -36,30 +36,26 @@ export function ThemeProvider({
 
   useEffect(() => {
     const root = window.document.documentElement;
-
     root.classList.remove('light', 'dark');
 
-    let systemTheme: Theme = 'light';
     if (theme === 'system') {
-      // This also needs to be client-side only as it uses `window`.
-      systemTheme = window.matchMedia('(prefers-color-scheme: dark)').matches
+      const systemTheme = window.matchMedia('(prefers-color-scheme: dark)')
+        .matches
         ? 'dark'
         : 'light';
+      root.classList.add(systemTheme);
+      return;
     }
-    
-    const effectiveTheme = theme === 'system' ? systemTheme : theme;
 
-    root.classList.add(effectiveTheme);
+    root.classList.add(theme);
   }, [theme]);
 
   const value: ThemeProviderState = {
     theme,
     setTheme: useCallback((newTheme: Theme) => {
-      // Persist to cookie for future server renders.
-      document.cookie = `${storageKey}=${newTheme};path=/;max-age=31536000`;
-      // Update state
-      setTheme(newTheme);
-    }, [storageKey]),
+        document.cookie = `${storageKey}=${newTheme};path=/;max-age=31536000`;
+        setTheme(newTheme);
+      }, [storageKey]),
   };
 
   return (

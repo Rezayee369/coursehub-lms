@@ -1,15 +1,15 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useRouter, useParams } from 'next/navigation';
-import { doc, getDoc, addDoc, collection, serverTimestamp, updateDoc } from 'firebase/firestore';
+import { doc, getDoc, addDoc, collection, serverTimestamp, updateDoc, query, where, getDocs } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { useAuth } from '@/hooks/use-auth';
 import type { Exam, UserProfile } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Clock } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
@@ -23,6 +23,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { useTranslation } from '@/providers/language-provider';
+import { Card, CardContent } from '@/components/ui/card';
 
 export default function TakeExamPage() {
   const router = useRouter();
@@ -39,17 +40,37 @@ export default function TakeExamPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [showResultDialog, setShowResultDialog] = useState(false);
   const [finalScore, setFinalScore] = useState(0);
+  const [timeLeft, setTimeLeft] = useState<number | null>(null);
 
   const form = useForm();
+  const formRef = useRef<HTMLFormElement>(null);
   
   useEffect(() => {
     const fetchExam = async () => {
       setLoading(true);
-      const examDocRef = doc(db, 'exams', examId);
+
+      if (!user) {
+        router.push('/login');
+        return;
+      }
+      
+      const resultsQuery = query(collection(db, 'examResults'), where('studentId', '==', user.uid), where('examId', '==', examId));
+      const resultsSnapshot = await getDocs(resultsQuery);
+      if(!resultsSnapshot.empty) {
+        toast({ variant: 'destructive', title: t('toast.error'), description: 'شما قبلا در این آزمون شرکت کرده‌اید.' });
+        router.push(`/courses/${courseId}`);
+        return;
+      }
+
+      const examDocRef = doc(db, 'courses', courseId, 'exams', examId);
       const examDoc = await getDoc(examDocRef);
 
       if (examDoc.exists()) {
-        setExam({ id: examDoc.id, ...examDoc.data() } as Exam);
+        const examData = { id: examDoc.id, ...examDoc.data() } as Exam;
+        setExam(examData);
+        if (examData.duration) {
+          setTimeLeft(examData.duration * 60);
+        }
       } else {
         toast({ variant: 'destructive', title: t('toast.error'), description: t('takeExamPage.toast.fetchError') });
         router.push(`/courses/${courseId}`);
@@ -57,12 +78,36 @@ export default function TakeExamPage() {
       setLoading(false);
     };
 
-    if (examId && courseId) {
+    if (examId && courseId && user) {
       fetchExam();
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [examId, courseId]);
+  }, [examId, courseId, user, router, toast, t]);
   
+  useEffect(() => {
+    if (timeLeft === null || timeLeft <= 0) return;
+
+    const timer = setInterval(() => {
+      setTimeLeft((prevTime) => {
+        if (prevTime !== null && prevTime <= 1) {
+          clearInterval(timer);
+          toast({ title: t('exams.timeUp'), description: "آزمون شما به صورت خودکار ثبت می‌شود."});
+          formRef.current?.requestSubmit();
+          return 0;
+        }
+        return prevTime !== null ? prevTime - 1 : null;
+      });
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, [timeLeft, toast, t, formRef]);
+
+  const formatTime = (seconds: number | null): string => {
+    if (seconds === null) return '';
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+  };
+
   async function onSubmit(data: any) {
     if (!exam || !user) return;
     setIsLoading(true);
@@ -79,7 +124,7 @@ export default function TakeExamPage() {
         await addDoc(collection(db, 'examResults'), {
             studentId: user.uid,
             examId: exam.id,
-            courseId: exam.courseId,
+            courseId: courseId,
             score: score,
             totalQuestions: exam.questions.length,
             submittedAt: serverTimestamp(),
@@ -131,20 +176,31 @@ export default function TakeExamPage() {
 
   return (
     <div className="p-4 md:p-6 lg:p-8 max-w-3xl mx-auto">
-      <div className="flex items-center gap-4 mb-8">
+      <div className="flex items-center gap-4 mb-6">
             <Button variant="ghost" size="icon" onClick={() => router.back()}>
                 <ArrowLeft className="h-5 w-5" />
             </Button>
-            <div>
+            <div className='flex-1'>
                 <h1 className="text-3xl font-bold tracking-tight">{exam.title}</h1>
                 <p className="text-muted-foreground mt-1">
                     {t('takeExamPage.subtitle')}
                 </p>
             </div>
+            {timeLeft !== null && (
+                 <Card className="flex-shrink-0">
+                    <CardContent className="p-3">
+                         <div className="flex items-center gap-2 text-lg font-semibold">
+                            <Clock className="h-5 w-5 text-muted-foreground" />
+                            <span className="tabular-nums">{formatTime(timeLeft)}</span>
+                        </div>
+                        <p className="text-xs text-muted-foreground text-center">{t('exams.timeLeft')}</p>
+                    </CardContent>
+                 </Card>
+            )}
         </div>
 
         <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-10">
+            <form ref={formRef} onSubmit={form.handleSubmit(onSubmit)} className="space-y-10">
                 {exam.questions.map((q, index) => (
                     <FormField
                         key={q.id}

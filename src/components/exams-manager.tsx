@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { collection, query, where, orderBy, getDocs, doc } from 'firebase/firestore';
+import { collection, query, orderBy, getDocs } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import type { Exam, ExamResult, UserProfile } from '@/lib/types';
 import { Button } from './ui/button';
@@ -42,12 +42,11 @@ export default function ExamsManager({ courseId, profile, isEnrolled }: ExamsMan
       try {
         // Fetch exams
         const examsQuery = query(
-          collection(db, 'exams'),
-          where('courseId', '==', courseId)
+          collection(db, 'courses', courseId, 'exams'),
+          orderBy('createdAt', 'desc')
         );
         const examsSnapshot = await getDocs(examsQuery);
         const examsList = examsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as Exam[];
-        examsList.sort((a,b) => b.createdAt.toMillis() - a.createdAt.toMillis());
         setExams(examsList);
 
         // Fetch student results for these exams
@@ -73,9 +72,14 @@ export default function ExamsManager({ courseId, profile, isEnrolled }: ExamsMan
         setLoading(false);
       }
     };
-    fetchExamsAndResults();
+
+    if (courseId && (isInstructor || isEnrolled)) {
+        fetchExamsAndResults();
+    } else {
+        setLoading(false);
+    }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [courseId, profile.uid, profile.role]);
+  }, [courseId, profile.uid, profile.role, isInstructor, isEnrolled]);
 
   if (loading) {
     return <Skeleton className="h-48 w-full" />;

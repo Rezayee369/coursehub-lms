@@ -29,15 +29,13 @@ import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import type { Homework } from '@/lib/types';
 import { useAuth } from '@/hooks/use-auth';
-import { getCloudinarySignature } from '@/app/actions/cloudinary';
+import { useTranslation } from '@/providers/language-provider';
 
-const formSchema = z.object({
+const formSchemaFactory = (t: any) => z.object({
   submissionFile: z
     .instanceof(File)
-    .refine((file) => file?.size > 0, 'انتخاب فایل الزامی است.'),
+    .refine((file) => file?.size > 0, t('homework.submitDialog.validation.fileRequired')),
 });
-
-type FormData = z.infer<typeof formSchema>;
 
 interface SubmitHomeworkDialogProps {
   open: boolean;
@@ -57,9 +55,11 @@ export default function SubmitHomeworkDialog({
   const [uploadProgress, setUploadProgress] = useState<number | null>(null);
   const { toast } = useToast();
   const { user } = useAuth();
+  const { t } = useTranslation();
+  const formSchema = formSchemaFactory(t);
   const isSubmitting = uploadProgress !== null;
 
-  const form = useForm<FormData>({
+  const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
       submissionFile: undefined,
@@ -72,9 +72,9 @@ export default function SubmitHomeworkDialog({
     }
   };
 
-  async function onSubmit(values: FormData) {
+  async function onSubmit(values: z.infer<typeof formSchema>) {
     if (!user) {
-        toast({ variant: 'destructive', title: 'خطا', description: 'برای ارسال تکلیف باید وارد شوید.' });
+        toast({ variant: 'destructive', title: t('toast.error'), description: t('homework.submitDialog.toast.authError') });
         return;
     }
 
@@ -83,15 +83,11 @@ export default function SubmitHomeworkDialog({
     const folder = `courses/${courseId}/homeworkSubmissions/${user.uid}`;
 
     try {
-      const { signature, timestamp } = await getCloudinarySignature(folder);
-      
       const formData = new FormData();
       formData.append('file', file);
       formData.append('folder', folder);
-      formData.append('api_key', process.env.NEXT_PUBLIC_CLOUDINARY_API_KEY!);
-      formData.append('signature', signature);
-      formData.append('timestamp', timestamp.toString());
-      
+      formData.append('upload_preset', process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET!);
+
       const endpoint = `https://api.cloudinary.com/v1_1/${process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME}/auto/upload`;
 
       const xhr = new XMLHttpRequest();
@@ -109,7 +105,7 @@ export default function SubmitHomeworkDialog({
               if (xhr.status === 200) {
                   resolve(JSON.parse(xhr.responseText));
               } else {
-                  reject(new Error('Upload failed'));
+                  reject(new Error(`Upload failed: ${xhr.statusText}`));
               }
           };
           xhr.onerror = function () {
@@ -128,12 +124,12 @@ export default function SubmitHomeworkDialog({
         publicId: public_id,
         submittedAt: serverTimestamp(),
       });
-      toast({ title: 'موفقیت', description: 'تکلیف شما با موفقیت ارسال شد.' });
+      toast({ title: t('toast.success'), description: t('homework.submitDialog.toast.success') });
       form.reset();
       onUploadSuccess();
       onOpenChange(false);
     } catch (error) {
-        toast({ variant: 'destructive', title: 'خطا در ذخیره‌سازی', description: 'امکان ذخیره اطلاعات ارسال وجود ندارد.' });
+        toast({ variant: 'destructive', title: t('toast.error'), description: t('homework.submitDialog.toast.saveError') });
     } finally {
         setUploadProgress(null);
     }
@@ -143,9 +139,9 @@ export default function SubmitHomeworkDialog({
     <Dialog open={open} onOpenChange={(isOpen) => !isSubmitting && onOpenChange(isOpen)}>
       <DialogContent className="sm:max-w-[480px]">
         <DialogHeader>
-          <DialogTitle className="text-2xl">ارسال تکلیف</DialogTitle>
+          <DialogTitle className="text-2xl">{t('homework.submitDialog.title')}</DialogTitle>
           <DialogDescription>
-            برای تکلیف «{homework.title}» فایل خود را بارگذاری کنید.
+            {t('homework.submitDialog.description', { homeworkTitle: homework.title })}
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
@@ -155,7 +151,7 @@ export default function SubmitHomeworkDialog({
                 name="submissionFile"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>انتخاب فایل تکلیف</FormLabel>
+                    <FormLabel>{t('homework.submitDialog.file')}</FormLabel>
                     <FormControl>
                         <Input type="file" onChange={(e) => handleFileChange(e, field)} disabled={isSubmitting} />
                     </FormControl>
@@ -166,7 +162,7 @@ export default function SubmitHomeworkDialog({
 
               {isSubmitting && (
                 <div className="space-y-2">
-                    <Label>در حال بارگذاری...</Label>
+                    <Label>{t('learningMaterials.dialog.uploading')}</Label>
                     <Progress value={uploadProgress} />
                     <p className="text-sm text-muted-foreground text-center">{Math.round(uploadProgress ?? 0)}%</p>
                 </div>
@@ -174,10 +170,10 @@ export default function SubmitHomeworkDialog({
 
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={isSubmitting}>
-                انصراف
+                {t('homework.dialog.cancel')}
               </Button>
               <Button type="submit" disabled={isSubmitting}>
-                {isSubmitting ? "در حال ارسال..." : "ارسال و پایان"}
+                {isSubmitting ? t('homework.submitDialog.submittingButton') : t('homework.submitDialog.submitButton')}
               </Button>
             </DialogFooter>
           </form>

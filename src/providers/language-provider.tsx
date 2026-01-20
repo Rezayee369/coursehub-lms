@@ -38,14 +38,11 @@ export function LanguageProvider({
   }, [language]);
   
   const setLanguage = useCallback((lang: Lang) => {
-    // Persist to cookie for future server renders.
     document.cookie = `${storageKey}=${lang};path=/;max-age=31536000`;
-    // Update state
     setLanguageState(lang);
   }, [storageKey]);
 
   const t = useCallback((key: TranslationKey, vars: Record<string, string | number> = {}): string => {
-    // Fallback to English if a translation is missing.
     let text = get(translations[language], key) || get(translations['en'], key);
 
     if (text === undefined) {
@@ -53,7 +50,6 @@ export function LanguageProvider({
         return key;
     }
 
-    // Replace placeholders like {variable}
     for (const [varKey, varValue] of Object.entries(vars)) {
         text = text.replace(`{${varKey}}`, String(varValue));
     }

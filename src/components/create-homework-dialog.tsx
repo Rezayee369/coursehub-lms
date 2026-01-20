@@ -25,29 +25,28 @@ import { Input } from '@/components/ui/input';
 import { Progress } from './ui/progress';
 import { Label } from './ui/label';
 import { useToast } from '@/hooks/use-toast';
-import { ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
 import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
-import { db, storage } from '@/lib/firebase';
+import { db } from '@/lib/firebase';
 import { Textarea } from './ui/textarea';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { cn } from '@/lib/utils';
 import { CalendarIcon } from 'lucide-react';
 import { Calendar } from './ui/calendar';
-import { format } from 'date-fns';
-import { faIR } from 'date-fns/locale';
+import { format } from 'date-fns-jalali';
+import { useTranslation } from '@/providers/language-provider';
 
-const formSchema = z.object({
-  title: z.string().min(3, 'عنوان تکلیف باید حداقل 3 کاراکتر باشد.'),
+const formSchemaFactory = (t: any) => z.object({
+  title: z.string().min(3, { message: t('homework.dialog.validation.titleMin') }),
   description: z.string().optional(),
   dueDate: z.date({
-    required_error: "انتخاب مهلت ارسال الزامی است.",
+    required_error: t('homework.dialog.validation.dueDate'),
   }),
   attachment: z
     .instanceof(File)
     .optional(),
 });
 
-type FormData = z.infer<typeof formSchema>;
+type FormData = z.infer<ReturnType<typeof formSchemaFactory>>;
 
 interface CreateHomeworkDialogProps {
   open: boolean;
@@ -64,6 +63,8 @@ export default function CreateHomeworkDialog({
 }: CreateHomeworkDialogProps) {
   const [uploadProgress, setUploadProgress] = useState<number | null>(null);
   const { toast } = useToast();
+  const { t } = useTranslation();
+  const formSchema = formSchemaFactory(t);
   const isSubmitting = uploadProgress !== null;
 
   const form = useForm<FormData>({
@@ -86,46 +87,49 @@ export default function CreateHomeworkDialog({
     setUploadProgress(0);
     const attachmentFile = values.attachment;
     let attachmentUrl = '';
+    let publicId = '';
 
     try {
         if (attachmentFile) {
-            const filePath = `courses/${courseId}/homeworkAttachments/${Date.now()}-${attachmentFile.name}`;
-            const storageRef = ref(storage, filePath);
-            const uploadTask = uploadBytesResumable(storageRef, attachmentFile);
+            const folder = `courses/${courseId}/homeworkAttachments`;
             
-            attachmentUrl = await new Promise((resolve, reject) => {
-                uploadTask.on('state_changed',
-                (snapshot) => {
-                    const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
-                    setUploadProgress(progress);
-                },
-                (error) => {
-                    console.error("Upload error:", error);
-                    toast({ variant: 'destructive', title: 'خطا در بارگذاری', description: 'امکان بارگذاری فایل پیوست وجود ندارد.' });
-                    reject(error);
-                },
-                async () => {
-                    const downloadURL = await getDownloadURL(uploadTask.snapshot.ref);
-                    resolve(downloadURL);
-                });
+            const formData = new FormData();
+            formData.append('file', attachmentFile);
+            formData.append('folder', folder);
+            formData.append('upload_preset', process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET!);
+            
+            const endpoint = `https://api.cloudinary.com/v1_1/${process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME}/auto/upload`;
+
+            const uploadResult = await new Promise<{ secure_url: string; public_id: string; }>((resolve, reject) => {
+                const xhr = new XMLHttpRequest();
+                xhr.open('POST', endpoint);
+                xhr.upload.onprogress = (e) => setUploadProgress((e.loaded / e.total) * 100);
+                xhr.onload = () => {
+                    if (xhr.status === 200) resolve(JSON.parse(xhr.responseText));
+                    else reject(new Error(`Upload failed: ${xhr.statusText}`));
+                };
+                xhr.onerror = () => reject(new Error("Network error during upload."));
+                xhr.send(formData);
             });
+            attachmentUrl = uploadResult.secure_url;
+            publicId = uploadResult.public_id;
         }
 
-        await addDoc(collection(db, 'homework'), {
-            courseId: courseId,
+        await addDoc(collection(db, 'courses', courseId, 'homework'), {
             title: values.title,
             description: values.description,
             dueDate: values.dueDate,
             attachmentUrl: attachmentUrl,
+            attachmentPublicId: publicId,
             createdAt: serverTimestamp(),
         });
 
-        toast({ title: 'موفقیت', description: 'تکلیف جدید با موفقیت ایجاد شد.' });
+        toast({ title: t('toast.success'), description: t('homework.dialog.toast.success') });
         form.reset();
         onUploadSuccess();
         onOpenChange(false);
     } catch (error) {
-        toast({ variant: 'destructive', title: 'خطا', description: 'امکان ایجاد تکلیف وجود ندارد.' });
+        toast({ variant: 'destructive', title: t('toast.error'), description: t('homework.dialog.toast.error') });
     } finally {
         setUploadProgress(null);
     }
@@ -135,9 +139,9 @@ export default function CreateHomeworkDialog({
     <Dialog open={open} onOpenChange={(isOpen) => !isSubmitting && onOpenChange(isOpen)}>
       <DialogContent className="sm:max-w-[520px]">
         <DialogHeader>
-          <DialogTitle className="text-2xl">ایجاد تکلیف جدید</DialogTitle>
+          <DialogTitle className="text-2xl">{t('homework.dialog.createTitle')}</DialogTitle>
           <DialogDescription>
-            برای دانشجویان این دوره یک تکلیف جدید تعریف کنید.
+            {t('homework.dialog.createDescription')}
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
@@ -147,9 +151,9 @@ export default function CreateHomeworkDialog({
               name="title"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>عنوان تکلیف</FormLabel>
+                  <FormLabel>{t('homework.dialog.title')}</FormLabel>
                   <FormControl>
-                    <Input placeholder="مثلاً: تمرین فصل سوم" {...field} disabled={isSubmitting} />
+                    <Input placeholder={t('homework.dialog.titlePlaceholder')} {...field} disabled={isSubmitting} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -160,9 +164,9 @@ export default function CreateHomeworkDialog({
               name="description"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>توضیحات (اختیاری)</FormLabel>
+                  <FormLabel>{t('homework.dialog.description')}</FormLabel>
                   <FormControl>
-                    <Textarea placeholder="جزئیات و نیازمندی‌های تکلیف را اینجا بنویسید..." {...field} disabled={isSubmitting} />
+                    <Textarea placeholder={t('homework.dialog.descriptionPlaceholder')} {...field} disabled={isSubmitting} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -173,7 +177,7 @@ export default function CreateHomeworkDialog({
               name="dueDate"
               render={({ field }) => (
                 <FormItem className="flex flex-col">
-                  <FormLabel>مهلت ارسال</FormLabel>
+                  <FormLabel>{t('homework.dialog.dueDate')}</FormLabel>
                   <Popover>
                     <PopoverTrigger asChild>
                       <FormControl>
@@ -186,9 +190,9 @@ export default function CreateHomeworkDialog({
                           disabled={isSubmitting}
                         >
                           {field.value ? (
-                            format(field.value, "PPP", { locale: faIR })
+                            format(field.value, "PPP")
                           ) : (
-                            <span>یک تاریخ انتخاب کنید</span>
+                            <span>{t('homework.dialog.pickDate')}</span>
                           )}
                           <CalendarIcon className="mr-auto h-4 w-4 opacity-50" />
                         </Button>
@@ -215,7 +219,7 @@ export default function CreateHomeworkDialog({
                 name="attachment"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>فایل پیوست (اختیاری)</FormLabel>
+                    <FormLabel>{t('homework.dialog.attachment')}</FormLabel>
                     <FormControl>
                         <Input type="file" onChange={(e) => handleFileChange(e, field)} disabled={isSubmitting} />
                     </FormControl>
@@ -226,7 +230,7 @@ export default function CreateHomeworkDialog({
 
               {isSubmitting && (
                 <div className="space-y-2">
-                    <Label>در حال بارگذاری...</Label>
+                    <Label>{t('learningMaterials.dialog.uploading')}</Label>
                     <Progress value={uploadProgress} />
                     <p className="text-sm text-muted-foreground text-center">{Math.round(uploadProgress ?? 0)}%</p>
                 </div>
@@ -234,10 +238,10 @@ export default function CreateHomeworkDialog({
 
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={isSubmitting}>
-                انصراف
+                {t('homework.dialog.cancel')}
               </Button>
               <Button type="submit" disabled={isSubmitting}>
-                {isSubmitting ? "در حال ایجاد..." : "ایجاد تکلیف"}
+                {isSubmitting ? t('homework.dialog.creatingButton') : t('homework.dialog.createButton')}
               </Button>
             </DialogFooter>
           </form>

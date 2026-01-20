@@ -27,16 +27,13 @@ import { Label } from './ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
-import { getCloudinarySignature } from '@/app/actions/cloudinary';
+import { useTranslation } from '@/providers/language-provider';
 
-const formSchema = z.object({
-  name: z.string().min(3, 'نام فایل باید حداقل 3 کاراکتر باشد.'),
-  file: z
-    .instanceof(File)
-    .refine((file) => file?.size > 0, 'انتخاب فایل الزامی است.'),
+const formSchemaFactory = (t: any) => z.object({
+  name: z.string().min(3, { message: t('learningMaterials.dialog.nameMin') }),
+  file: z.instanceof(File).refine((file) => file?.size > 0, { message: t('learningMaterials.dialog.fileRequired') }),
 });
 
-type FormData = z.infer<typeof formSchema>;
 
 interface CreateMaterialDialogProps {
   open: boolean;
@@ -53,9 +50,11 @@ export default function CreateMaterialDialog({
 }: CreateMaterialDialogProps) {
   const [uploadProgress, setUploadProgress] = useState<number | null>(null);
   const { toast } = useToast();
+  const { t } = useTranslation();
+  const formSchema = formSchemaFactory(t);
   const isSubmitting = uploadProgress !== null;
 
-  const form = useForm<FormData>({
+  const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
       name: '',
@@ -69,39 +68,35 @@ export default function CreateMaterialDialog({
     }
   };
 
-  async function onSubmit(values: FormData) {
+  async function onSubmit(values: z.infer<typeof formSchema>) {
     setUploadProgress(0);
     const file = values.file;
     const folder = `courses/${courseId}/materials`;
 
     try {
-      const { signature, timestamp } = await getCloudinarySignature(folder);
-      
       const formData = new FormData();
       formData.append('file', file);
       formData.append('folder', folder);
-      formData.append('api_key', process.env.NEXT_PUBLIC_CLOUDINARY_API_KEY!);
-      formData.append('signature', signature);
-      formData.append('timestamp', timestamp.toString());
+      formData.append('upload_preset', process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET!);
       
       const endpoint = `https://api.cloudinary.com/v1_1/${process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME}/auto/upload`;
       
-      const xhr = new XMLHttpRequest();
-      xhr.open('POST', endpoint, true);
-
-      xhr.upload.onprogress = function (e) {
-        if (e.lengthComputable) {
-          const progress = (e.loaded / e.total) * 100;
-          setUploadProgress(progress);
-        }
-      };
-
       const uploadPromise = new Promise<{ secure_url: string; public_id: string; }>((resolve, reject) => {
+          const xhr = new XMLHttpRequest();
+          xhr.open('POST', endpoint, true);
+
+          xhr.upload.onprogress = function (e) {
+            if (e.lengthComputable) {
+              const progress = (e.loaded / e.total) * 100;
+              setUploadProgress(progress);
+            }
+          };
+
           xhr.onload = function () {
               if (xhr.status === 200) {
                   resolve(JSON.parse(xhr.responseText));
               } else {
-                  reject(new Error('Upload failed'));
+                  reject(new Error(`Upload failed: ${xhr.statusText}`));
               }
           };
           xhr.onerror = function () {
@@ -121,12 +116,12 @@ export default function CreateMaterialDialog({
         createdAt: serverTimestamp(),
       });
 
-      toast({ title: 'موفقیت', description: 'فایل آموزشی با موفقیت بارگذاری شد.' });
+      toast({ title: t('toast.success'), description: t('learningMaterials.dialog.success') });
       form.reset();
       onUploadSuccess();
       onOpenChange(false);
     } catch (error) {
-        toast({ variant: 'destructive', title: 'خطا در بارگذاری', description: 'امکان بارگذاری فایل وجود ندارد.' });
+        toast({ variant: 'destructive', title: t('toast.error'), description: t('learningMaterials.dialog.uploadError') });
     } finally {
         setUploadProgress(null);
     }
@@ -136,9 +131,9 @@ export default function CreateMaterialDialog({
     <Dialog open={open} onOpenChange={(isOpen) => !isSubmitting && onOpenChange(isOpen)}>
       <DialogContent className="sm:max-w-[480px]">
         <DialogHeader>
-          <DialogTitle className="text-2xl">افزودن فایل آموزشی</DialogTitle>
+          <DialogTitle className="text-2xl">{t('learningMaterials.dialog.title')}</DialogTitle>
           <DialogDescription>
-            یک فایل جدید (مانند PDF یا ویدیو) به این دوره اضافه کنید.
+            {t('learningMaterials.dialog.description')}
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
@@ -148,9 +143,9 @@ export default function CreateMaterialDialog({
               name="name"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>نام نمایشی فایل</FormLabel>
+                  <FormLabel>{t('learningMaterials.dialog.name')}</FormLabel>
                   <FormControl>
-                    <Input placeholder="مثلاً: فصل اول - مقدمه" {...field} disabled={isSubmitting} />
+                    <Input placeholder={t('learningMaterials.dialog.namePlaceholder')} {...field} disabled={isSubmitting} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -161,7 +156,7 @@ export default function CreateMaterialDialog({
                 name="file"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>انتخاب فایل</FormLabel>
+                    <FormLabel>{t('learningMaterials.dialog.file')}</FormLabel>
                     <FormControl>
                         <Input type="file" onChange={(e) => handleFileChange(e, field)} disabled={isSubmitting} />
                     </FormControl>
@@ -172,7 +167,7 @@ export default function CreateMaterialDialog({
 
               {isSubmitting && (
                 <div className="space-y-2">
-                    <Label>در حال بارگذاری...</Label>
+                    <Label>{t('learningMaterials.dialog.uploading')}</Label>
                     <Progress value={uploadProgress} />
                     <p className="text-sm text-muted-foreground text-center">{Math.round(uploadProgress ?? 0)}%</p>
                 </div>
@@ -180,10 +175,10 @@ export default function CreateMaterialDialog({
 
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={isSubmitting}>
-                انصراف
+                {t('homework.dialog.cancel')}
               </Button>
               <Button type="submit" disabled={isSubmitting}>
-                {isSubmitting ? "در حال بارگذاری..." : "بارگذاری و ذخیره"}
+                {isSubmitting ? t('learningMaterials.dialog.uploading') : t('learningMaterials.dialog.upload')}
               </Button>
             </DialogFooter>
           </form>

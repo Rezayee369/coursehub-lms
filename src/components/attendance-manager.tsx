@@ -1,21 +1,20 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { collection, query, where, getDocs, setDoc, doc, Timestamp } from 'firebase/firestore';
+import { collection, query, where, getDocs, setDoc, doc, Timestamp, orderBy } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import type { UserProfile, AttendanceRecord, AttendanceStatus } from '@/lib/types';
 import { Button } from './ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { Skeleton } from './ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Alert, AlertDescription, AlertTitle } from './ui/alert';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { Calendar as CalendarIcon } from 'lucide-react';
 import { Calendar } from './ui/calendar';
 import { format } from 'date-fns-jalali';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { cn } from '@/lib/utils';
-import { useLanguage } from '@/providers/language-provider';
+import { useLanguage, useTranslation } from '@/providers/language-provider';
 
 interface AttendanceManagerProps {
   courseId: string;
@@ -26,14 +25,12 @@ export default function AttendanceManager({ courseId, profile }: AttendanceManag
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
   const { language } = useLanguage();
+  const { t } = useTranslation();
   
-  // Instructor state
   const [enrolledStudents, setEnrolledStudents] = useState<UserProfile[]>([]);
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
   const [attendanceData, setAttendanceData] = useState<Record<string, AttendanceStatus>>({});
   const [isSaving, setIsSaving] = useState(false);
-
-  // Student state
   const [studentRecords, setStudentRecords] = useState<AttendanceRecord[]>([]);
 
   const isInstructor = profile.role === 'instructor';
@@ -42,7 +39,6 @@ export default function AttendanceManager({ courseId, profile }: AttendanceManag
     const fetchInitialData = async () => {
         setLoading(true);
         if (isInstructor) {
-            // Fetch enrolled students
             try {
                 const usersQuery = query(collection(db, 'users'), where('enrolledCourses', 'array-contains', courseId));
                 const usersSnapshot = await getDocs(usersQuery);
@@ -50,37 +46,39 @@ export default function AttendanceManager({ courseId, profile }: AttendanceManag
                 setEnrolledStudents(studentsList);
             } catch (error) {
                 console.error("Error fetching students:", error);
-                toast({ variant: 'destructive', title: 'خطا', description: 'امکان بارگیری لیست دانشجویان وجود ندارد.' });
+                toast({ variant: 'destructive', title: t('toast.error'), description: t('attendance.instructor.toast.fetchError') });
             }
         } else {
-            // Fetch student's own attendance
             try {
-                const attendanceQuery = query(collection(db, 'attendance'), where('courseId', '==', courseId), where('studentId', '==', profile.uid));
+                const attendanceQuery = query(
+                  collection(db, 'courses', courseId, 'attendance'), 
+                  where('studentId', '==', profile.uid),
+                  orderBy('sessionDate', 'desc')
+                );
                 const attendanceSnapshot = await getDocs(attendanceQuery);
-                const recordsList = attendanceSnapshot.docs.map(doc => doc.data() as AttendanceRecord);
-                setStudentRecords(recordsList.sort((a, b) => b.sessionDate.toMillis() - a.sessionDate.toMillis()));
+                const recordsList = attendanceSnapshot.docs.map(doc => ({id: doc.id, ...doc.data()}) as AttendanceRecord);
+                setStudentRecords(recordsList);
             } catch (error) {
                 console.error("Error fetching attendance:", error);
-                toast({ variant: 'destructive', title: 'خطا', description: 'امکان بارگیری تاریخچه حضور و غیاب وجود ندارد.' });
+                toast({ variant: 'destructive', title: t('toast.error'), description: t('attendance.student.toast.fetchError') });
             }
         }
         setLoading(false);
     };
     fetchInitialData();
-  }, [courseId, profile.uid, isInstructor, toast]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [courseId, profile.uid, isInstructor]);
 
 
   useEffect(() => {
     if (isInstructor && enrolledStudents.length > 0) {
-      // Fetch attendance for selected date
       const fetchAttendanceForDate = async () => {
         const startOfDay = new Date(selectedDate);
         startOfDay.setHours(0, 0, 0, 0);
         const endOfDay = new Date(selectedDate);
         endOfDay.setHours(23, 59, 59, 999);
 
-        const q = query(collection(db, 'attendance'), 
-          where('courseId', '==', courseId),
+        const q = query(collection(db, 'courses', courseId, 'attendance'), 
           where('sessionDate', '>=', Timestamp.fromDate(startOfDay)),
           where('sessionDate', '<=', Timestamp.fromDate(endOfDay))
         );
@@ -111,31 +109,25 @@ export default function AttendanceManager({ courseId, profile }: AttendanceManag
         const sessionTimestamp = Timestamp.fromDate(selectedDate);
         const writePromises = Object.entries(attendanceData).map(([studentId, status]) => {
             const docId = `${courseId}_${studentId}_${selectedDate.toISOString().split('T')[0]}`;
-            const docRef = doc(db, 'attendance', docId);
+            const docRef = doc(db, 'courses', courseId, 'attendance', docId);
             return setDoc(docRef, {
-                courseId,
                 studentId,
                 sessionDate: sessionTimestamp,
                 status
             });
         });
         await Promise.all(writePromises);
-        toast({ title: 'موفقیت', description: 'لیست حضور و غیاب با موفقیت ذخیره شد.' });
+        toast({ title: t('toast.success'), description: t('attendance.instructor.toast.success') });
     } catch (error) {
         console.error("Error saving attendance:", error);
-        toast({ variant: 'destructive', title: 'خطا', description: 'خطایی در زمان ذخیره رخ داد.' });
+        toast({ variant: 'destructive', title: t('toast.error'), description: t('attendance.instructor.toast.error') });
     } finally {
         setIsSaving(false);
     }
   };
   
   const getStatusInPersian = (status: AttendanceStatus) => {
-    switch (status) {
-        case 'present': return 'حاضر';
-        case 'absent': return 'غایب';
-        case 'late': return 'تاخیر';
-        default: return '';
-    }
+    return t(`attendance.instructor.${status}` as any);
   };
   
   const getStatusBadgeVariant = (status: AttendanceStatus) => {
@@ -161,7 +153,7 @@ export default function AttendanceManager({ courseId, profile }: AttendanceManag
     return (
         <div className="space-y-6">
             <div className='flex justify-between items-center'>
-                <h3 className="text-xl font-semibold">ثبت حضور و غیاب</h3>
+                <h3 className="text-xl font-semibold">{t('attendance.instructor.title')}</h3>
                 <Popover>
                     <PopoverTrigger asChild>
                     <Button
@@ -169,7 +161,7 @@ export default function AttendanceManager({ courseId, profile }: AttendanceManag
                         className={cn("w-[280px] justify-start text-right font-normal", !selectedDate && "text-muted-foreground")}
                     >
                         <CalendarIcon className="ml-2 h-4 w-4" />
-                        {selectedDate ? format(selectedDate, 'PPP') : <span>یک تاریخ انتخاب کنید</span>}
+                        {selectedDate ? format(selectedDate, 'PPP') : <span>{t('attendance.instructor.pickDate')}</span>}
                     </Button>
                     </PopoverTrigger>
                     <PopoverContent className="w-auto p-0">
@@ -183,14 +175,14 @@ export default function AttendanceManager({ courseId, profile }: AttendanceManag
                 </Popover>
             </div>
             {enrolledStudents.length === 0 ? (
-                <p className="text-muted-foreground text-center py-8">هنوز دانشجویی در این دوره ثبت‌نام نکرده است.</p>
+                <p className="text-muted-foreground text-center py-8">{t('attendance.instructor.noStudents')}</p>
             ) : (
                 <div className="border rounded-lg">
                     <Table>
                         <TableHeader>
                         <TableRow>
-                            <TableHead>نام دانشجو</TableHead>
-                            <TableHead className="w-[200px] text-left">وضعیت</TableHead>
+                            <TableHead>{t('attendance.instructor.studentName')}</TableHead>
+                            <TableHead className="w-[200px] text-left">{t('attendance.instructor.status')}</TableHead>
                         </TableRow>
                         </TableHeader>
                         <TableBody>
@@ -204,12 +196,12 @@ export default function AttendanceManager({ courseId, profile }: AttendanceManag
                                         dir={language === 'fa' ? 'rtl' : 'ltr'}
                                     >
                                         <SelectTrigger className="w-[120px]">
-                                            <SelectValue placeholder="انتخاب وضعیت" />
+                                            <SelectValue placeholder={t('attendance.instructor.selectStatus')} />
                                         </SelectTrigger>
                                         <SelectContent>
-                                            <SelectItem value="present">حاضر</SelectItem>
-                                            <SelectItem value="absent">غایب</SelectItem>
-                                            <SelectItem value="late">تاخیر</SelectItem>
+                                            <SelectItem value="present">{t('attendance.instructor.present')}</SelectItem>
+                                            <SelectItem value="absent">{t('attendance.instructor.absent')}</SelectItem>
+                                            <SelectItem value="late">{t('attendance.instructor.late')}</SelectItem>
                                         </SelectContent>
                                     </Select>
                                 </TableCell>
@@ -221,7 +213,7 @@ export default function AttendanceManager({ courseId, profile }: AttendanceManag
             )}
             <div className="flex justify-end">
                 <Button onClick={handleSaveAttendance} disabled={isSaving || enrolledStudents.length === 0}>
-                    {isSaving ? 'در حال ذخیره...' : 'ذخیره حضور و غیاب'}
+                    {isSaving ? t('attendance.instructor.saving') : t('attendance.instructor.save')}
                 </Button>
             </div>
         </div>
@@ -231,26 +223,26 @@ export default function AttendanceManager({ courseId, profile }: AttendanceManag
   // Student View
   return (
     <div className="space-y-6">
-        <h3 className="text-xl font-semibold">تاریخچه حضور و غیاب من</h3>
+        <h3 className="text-xl font-semibold">{t('attendance.student.title')}</h3>
         {studentRecords.length === 0 ? (
-            <p className="text-muted-foreground text-center py-8">هنوز رکوردی برای حضور و غیاب شما ثبت نشده است.</p>
+            <p className="text-muted-foreground text-center py-8">{t('attendance.student.empty')}</p>
         ) : (
           <>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
               <div className='p-4 border rounded-lg'>
-                <p className='text-sm text-muted-foreground'>تعداد کل جلسات</p>
+                <p className='text-sm text-muted-foreground'>{t('attendance.student.total')}</p>
                 <p className='text-2xl font-bold'>{studentSummary?.total}</p>
               </div>
               <div className='p-4 border rounded-lg'>
-                <p className='text-sm text-muted-foreground'>حاضر</p>
+                <p className='text-sm text-muted-foreground'>{t('attendance.student.present')}</p>
                 <p className='text-2xl font-bold text-green-600'>{studentSummary?.present}</p>
               </div>
               <div className='p-4 border rounded-lg'>
-                <p className='text-sm text-muted-foreground'>غایب</p>
+                <p className='text-sm text-muted-foreground'>{t('attendance.student.absent')}</p>
                 <p className='text-2xl font-bold text-red-600'>{studentSummary?.absent}</p>
               </div>
               <div className='p-4 border rounded-lg'>
-                <p className='text-sm text-muted-foreground'>تاخیر</p>
+                <p className='text-sm text-muted-foreground'>{t('attendance.student.late')}</p>
                 <p className='text-2xl font-bold text-yellow-600'>{studentSummary?.late}</p>
               </div>
             </div>
@@ -258,8 +250,8 @@ export default function AttendanceManager({ courseId, profile }: AttendanceManag
                 <Table>
                     <TableHeader>
                         <TableRow>
-                        <TableHead>تاریخ جلسه</TableHead>
-                        <TableHead className="w-[150px] text-left">وضعیت</TableHead>
+                        <TableHead>{t('attendance.student.sessionDate')}</TableHead>
+                        <TableHead className="w-[150px] text-left">{t('attendance.student.status')}</TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
