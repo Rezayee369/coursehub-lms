@@ -20,24 +20,20 @@ const LanguageContext = createContext<LanguageContextType | null>(null);
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
   const [language, setLanguage] = useState<Lang>('en');
-  const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
     const stored = localStorage.getItem('lang') as Lang | null;
     if (stored) {
       setLanguage(stored);
     }
-    setMounted(true);
   }, []);
 
   useEffect(() => {
-    if (mounted) {
-      const dir = language === 'fa' ? 'rtl' : 'ltr';
-      document.documentElement.lang = language;
-      document.documentElement.dir = dir;
-      localStorage.setItem('lang', language);
-    }
-  }, [language, mounted]);
+    const dir = language === 'fa' ? 'rtl' : 'ltr';
+    document.documentElement.lang = language;
+    document.documentElement.dir = dir;
+    localStorage.setItem('lang', language);
+  }, [language]);
 
   const t = useCallback((key: TranslationKey, vars: Record<string, string | number> = {}): string => {
     let text = get(translations[language], key) || get(translations['en'], key);
@@ -53,10 +49,6 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     
     return text;
   }, [language]);
-
-  if (!mounted) {
-    return null;
-  }
 
   return (
     <LanguageContext.Provider
