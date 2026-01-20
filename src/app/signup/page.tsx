@@ -77,6 +77,8 @@ export default function SignupPage() {
         email: user.email,
         role: values.role,
         createdAt: serverTimestamp(),
+        points: 0,
+        badges: [],
       };
 
       if (values.role === 'student') {
