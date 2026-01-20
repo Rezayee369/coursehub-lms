@@ -30,10 +30,21 @@ export default function LoginPage() {
       await signInWithEmailAndPassword(auth, email, password);
       router.push("/dashboard");
     } catch (err: any) {
+      let description = t('login.toastErrorDescription'); // Default message
+      switch (err.code) {
+        case 'auth/user-not-found':
+        case 'auth/invalid-email':
+          description = t('login.toastErrorUserNotFound');
+          break;
+        case 'auth/wrong-password':
+        case 'auth/invalid-credential':
+          description = t('login.toastErrorWrongPassword');
+          break;
+      }
       toast({
         variant: "destructive",
         title: t('login.toastErrorTitle'),
-        description: t('login.toastErrorDescription'),
+        description: description,
       });
     } finally {
       setIsLoading(false);
