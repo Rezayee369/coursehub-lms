@@ -20,16 +20,27 @@ const LanguageContext = createContext<LanguageContextType | undefined>(undefined
 
 interface LanguageProviderProps {
     children: ReactNode;
-    initialLanguage?: Lang;
     storageKey?: string;
 }
 
 export function LanguageProvider({
     children,
-    initialLanguage = 'en',
     storageKey = 'language',
 }: LanguageProviderProps) {
-  const [language, setLanguageState] = useState<Lang>(initialLanguage);
+  // Default to 'en' to avoid hydration mismatch. Client will update from cookie.
+  const [language, setLanguageState] = useState<Lang>('en');
+
+  useEffect(() => {
+    // This effect runs only on the client.
+    const storedLanguage = document.cookie
+      .split('; ')
+      .find(row => row.startsWith(`${storageKey}=`))
+      ?.split('=')[1] as Lang | undefined;
+    
+    if (storedLanguage && ['en', 'fa'].includes(storedLanguage)) {
+      setLanguageState(storedLanguage);
+    }
+  }, [storageKey]);
 
   useEffect(() => {
     const dir = language === 'fa' ? 'rtl' : 'ltr';

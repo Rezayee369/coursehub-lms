@@ -13,7 +13,6 @@ type Theme = 'light' | 'dark' | 'system';
 
 interface ThemeProviderProps {
   children: ReactNode;
-  initialTheme?: 'light' | 'dark';
   storageKey?: string;
 }
 
@@ -28,11 +27,22 @@ const ThemeProviderContext = createContext<ThemeProviderState | undefined>(
 
 export function ThemeProvider({
   children,
-  initialTheme,
   storageKey = 'theme',
 }: ThemeProviderProps) {
-  // Initialize state with the server-provided theme to prevent hydration mismatch.
-  const [theme, setTheme] = useState<Theme>(initialTheme || 'system');
+  // Default to 'system' to avoid hydration mismatch. Client will update from cookie.
+  const [theme, setTheme] = useState<Theme>('system');
+
+  useEffect(() => {
+    // This effect runs only on the client.
+    const storedTheme = document.cookie
+      .split('; ')
+      .find(row => row.startsWith(`${storageKey}=`))
+      ?.split('=')[1] as Theme | undefined;
+
+    if (storedTheme && ['light', 'dark', 'system'].includes(storedTheme)) {
+      setTheme(storedTheme);
+    }
+  }, [storageKey]);
 
   useEffect(() => {
     const root = window.document.documentElement;
@@ -52,10 +62,13 @@ export function ThemeProvider({
 
   const value: ThemeProviderState = {
     theme,
-    setTheme: useCallback((newTheme: Theme) => {
+    setTheme: useCallback(
+      (newTheme: Theme) => {
         document.cookie = `${storageKey}=${newTheme};path=/;max-age=31536000`;
         setTheme(newTheme);
-      }, [storageKey]),
+      },
+      [storageKey]
+    ),
   };
 
   return (

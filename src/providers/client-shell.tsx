@@ -6,12 +6,8 @@ import { useEffect, useState } from 'react';
 
 export default function ClientShell({
   children,
-  theme,
-  language,
 }: {
   children: React.ReactNode;
-  theme: 'light' | 'dark';
-  language: 'en' | 'fa';
 }) {
   const [isMounted, setIsMounted] = useState(false);
 
@@ -20,7 +16,7 @@ export default function ClientShell({
   }, []);
 
   return (
-    <GlobalProvider theme={theme} language={language}>
+    <GlobalProvider>
       {children}
       {isMounted ? <Toaster /> : null}
     </GlobalProvider>
