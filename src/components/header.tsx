@@ -1,10 +1,20 @@
+'use client';
+
 import { useTheme } from '@/providers/theme-provider';
 import { useLanguage } from '@/providers/language-provider';
 import { Moon, Sun, Languages } from 'lucide-react';
 
 export default function Header() {
-  const { theme, toggleTheme } = useTheme();
-  const { lang, toggleLang } = useLanguage();
+  const { theme, setTheme } = useTheme();
+  const { language, setLanguage } = useLanguage();
+
+  const toggleTheme = () => {
+    setTheme(theme === 'dark' ? 'light' : 'dark');
+  };
+
+  const toggleLang = () => {
+    setLanguage(language === 'en' ? 'fa' : 'en');
+  };
 
   return (
     <div className="flex items-center gap-2">
@@ -14,7 +24,7 @@ export default function Header() {
 
       <button onClick={toggleLang} className="p-2 rounded">
         <Languages />
-        <span className="ms-1 text-sm">{lang.toUpperCase()}</span>
+        <span className="ms-1 text-sm">{language.toUpperCase()}</span>
       </button>
     </div>
   );

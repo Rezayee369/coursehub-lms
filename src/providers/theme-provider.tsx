@@ -1,78 +1,78 @@
 'use client';
 
-import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  useCallback,
+  ReactNode,
+} from 'react';
 
-export type Theme = 'light' | 'dark' | 'system';
+type Theme = 'light' | 'dark' | 'system';
 
-type ThemeProviderProps = {
+interface ThemeProviderProps {
   children: ReactNode;
-  initialTheme?: Theme;
-};
+  initialTheme?: 'light' | 'dark';
+  storageKey?: string;
+}
 
-type ThemeProviderState = {
+interface ThemeProviderState {
   theme: Theme;
   setTheme: (theme: Theme) => void;
-};
+}
 
-const initialState: ThemeProviderState = {
-  theme: 'system',
-  setTheme: () => null,
-};
-
-const ThemeProviderContext = createContext<ThemeProviderState>(initialState);
+const ThemeProviderContext = createContext<ThemeProviderState | undefined>(
+  undefined
+);
 
 export function ThemeProvider({
   children,
-  initialTheme = 'system',
+  initialTheme,
+  storageKey = 'vite-ui-theme',
 }: ThemeProviderProps) {
-  // 1. Initialize state with the theme from the server to guarantee a match.
-  const [theme, setTheme] = useState<Theme>(initialTheme);
+  const [theme, setTheme] = useState<Theme>(
+    () => (localStorage.getItem(storageKey) as Theme) || initialTheme || 'system'
+  );
 
-  // 2. After hydration, sync with localStorage to handle changes from other tabs.
-  useEffect(() => {
-    const storedTheme = localStorage.getItem('theme') as Theme | null;
-    if (storedTheme) {
-      setTheme(storedTheme);
-    }
-  }, []);
-
-  // 3. Apply the theme class to the <html> tag whenever the theme changes.
   useEffect(() => {
     const root = window.document.documentElement;
+
     root.classList.remove('light', 'dark');
 
-    let effectiveTheme = theme;
+    let systemTheme: Theme = 'light';
     if (theme === 'system') {
-      effectiveTheme = window.matchMedia('(prefers-color-scheme: dark)').matches
+      systemTheme = window.matchMedia('(prefers-color-scheme: dark)').matches
         ? 'dark'
         : 'light';
     }
     
+    const effectiveTheme = theme === 'system' ? systemTheme : theme;
+
     root.classList.add(effectiveTheme);
   }, [theme]);
 
-  // Function for components to update the theme
-  const handleSetTheme = (newTheme: Theme) => {
-    // Persist for future SSR (cookie) and client-side (localStorage)
-    localStorage.setItem('theme', newTheme);
-    document.cookie = `theme=${newTheme};path=/;max-age=31536000;SameSite=Lax`;
-    
-    // Update React state, which triggers the effect above
-    setTheme(newTheme);
+  const value: ThemeProviderState = {
+    theme,
+    setTheme: useCallback((newTheme: Theme) => {
+      localStorage.setItem(storageKey, newTheme);
+      document.cookie = `theme=${newTheme};path=/;max-age=31536000`;
+      setTheme(newTheme);
+    }, [storageKey]),
   };
 
   return (
-    <ThemeProviderContext.Provider value={{ theme, setTheme: handleSetTheme }}>
+    <ThemeProviderContext.Provider value={value}>
       {children}
     </ThemeProviderContext.Provider>
   );
 }
 
-// Custom hook to use the theme context
 export const useTheme = () => {
   const context = useContext(ThemeProviderContext);
-  if (context === undefined) {
+
+  if (context === undefined)
     throw new Error('useTheme must be used within a ThemeProvider');
-  }
+
   return context;
 };

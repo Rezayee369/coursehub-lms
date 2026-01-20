@@ -1,25 +1,26 @@
 'use client';
 
-import { ReactNode } from 'react';
-import { ThemeProvider, type Theme } from '@/providers/theme-provider';
-import { LanguageProvider } from '@/providers/language-provider';
-import { AuthProvider } from '@/providers/auth-provider';
+import { GlobalProvider } from '@/providers/global-provider';
 import { Toaster } from '@/components/ui/toaster';
+import { useEffect, useState } from 'react';
 
-type ClientShellProps = {
-  children: ReactNode;
-  initialTheme?: Theme;
-};
+export default function ClientShell({
+  children,
+  theme,
+}: {
+  children: React.ReactNode;
+  theme: 'light' | 'dark';
+}) {
+  const [isMounted, setIsMounted] = useState(false);
 
-export default function ClientShell({ children, initialTheme }: ClientShellProps) {
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
+
   return (
-    <ThemeProvider initialTheme={initialTheme}>
-      <LanguageProvider>
-        <AuthProvider>
-          {children}
-          <Toaster />
-        </AuthProvider>
-      </LanguageProvider>
-    </ThemeProvider>
+    <GlobalProvider theme={theme}>
+      {children}
+      {isMounted ? <Toaster /> : null}
+    </GlobalProvider>
   );
 }
