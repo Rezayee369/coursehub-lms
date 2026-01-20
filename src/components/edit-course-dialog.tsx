@@ -78,9 +78,9 @@ export default function EditCourseDialog({
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      title: course.title,
-      description: course.description,
-      category: course.category,
+      title: course.title || '',
+      description: course.description || '',
+      category: course.category || '',
       level: course.level,
     },
   });
@@ -88,9 +88,9 @@ export default function EditCourseDialog({
   useEffect(() => {
     if (course) {
       form.reset({
-        title: course.title,
-        description: course.description,
-        category: course.category,
+        title: course.title || '',
+        description: course.description || '',
+        category: course.category || '',
         level: course.level,
       });
     }

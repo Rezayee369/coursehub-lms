@@ -18,7 +18,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       )}
       suppressHydrationWarning
     >
-      <body className="min-h-screen bg-background font-sans antialiased">
+      <body 
+        className="min-h-screen bg-background font-sans antialiased"
+        suppressHydrationWarning
+      >
         <ClientShell theme={theme as 'light' | 'dark'}>
           {children}
         </ClientShell>
