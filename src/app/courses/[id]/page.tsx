@@ -10,7 +10,7 @@ import type { Course, UserProfile } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
-import { ArrowLeft, Calendar, Edit, Trash2, Library, GraduationCap, Tag } from 'lucide-react';
+import { ArrowLeft, Calendar, Edit, Trash2, Library, GraduationCap, Tag, ImageOff } from 'lucide-react';
 import { format } from 'date-fns';
 import { faIR } from 'date-fns/locale';
 import {
@@ -257,12 +257,18 @@ export default function CourseDetailPage() {
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
                 <div className="lg:col-span-2">
                      <div className="relative w-full aspect-video rounded-lg overflow-hidden mb-8 bg-muted">
-                        <Image
-                            src={course.coverImageUrl}
-                            alt={course.title}
-                            fill
-                            className="object-cover"
-                        />
+                        {course.coverImageUrl ? (
+                            <Image
+                                src={course.coverImageUrl}
+                                alt={course.title}
+                                fill
+                                className="object-cover"
+                            />
+                        ) : (
+                            <div className="w-full h-full flex items-center justify-center">
+                                <ImageOff className="h-24 w-24 text-muted-foreground" />
+                            </div>
+                        )}
                     </div>
                     <Tabs defaultValue="details" className="w-full">
                         <TabsList className="grid w-full grid-cols-5 mb-6">
