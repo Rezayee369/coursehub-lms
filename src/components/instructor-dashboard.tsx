@@ -1,9 +1,8 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { collection, getDocs, query, where, addDoc, serverTimestamp, setDoc, doc, orderBy } from 'firebase/firestore';
-import { db, storage } from '@/lib/firebase';
-import { ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
+import { collection, getDocs, query, where, doc, setDoc, orderBy } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
 import { useAuth } from '@/hooks/use-auth';
 import type { Course } from '@/lib/types';
 import CourseCard from './course-card';
@@ -13,6 +12,7 @@ import { PlusCircle, BookHeart } from 'lucide-react';
 import { Skeleton } from './ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
 import { useTranslation } from '@/providers/language-provider';
+import { getCloudinarySignature } from '@/app/actions/cloudinary';
 
 export default function InstructorDashboard() {
   const { user, profile } = useAuth();
@@ -55,28 +55,7 @@ export default function InstructorDashboard() {
     if (user) {
       fetchCourses();
     }
-  }, [user, toast, t]);
-
-  const uploadFile = (file: File, path: string): Promise<string> => {
-    return new Promise((resolve, reject) => {
-      const storageRef = ref(storage, path);
-      const uploadTask = uploadBytesResumable(storageRef, file);
-
-      uploadTask.on('state_changed',
-        (snapshot) => {
-          const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
-          setUploadProgress(progress);
-        },
-        (error) => {
-          reject(error);
-        },
-        async () => {
-          const downloadURL = await getDownloadURL(uploadTask.snapshot.ref);
-          resolve(downloadURL);
-        }
-      );
-    });
-  };
+  }, [user]);
 
   const handleCreateCourse = async (data: { title: string; description: string; category: string; level: 'Beginner' | 'Intermediate' | 'Advanced'; coverImage: File; }) => {
     if (!user || !profile) {
@@ -93,9 +72,22 @@ export default function InstructorDashboard() {
     try {
       const courseDocRef = doc(collection(db, 'courses'));
       const courseId = courseDocRef.id;
+      const folder = `courses/${courseId}`;
 
-      const coverImagePath = `courses/${courseId}/cover-${data.coverImage.name}`;
-      const coverImageUrl = await uploadFile(data.coverImage, coverImagePath);
+      const { signature, timestamp } = await getCloudinarySignature(folder);
+      
+      const formData = new FormData();
+      formData.append('file', data.coverImage);
+      formData.append('folder', folder);
+      formData.append('api_key', process.env.NEXT_PUBLIC_CLOUDINARY_API_KEY!);
+      formData.append('signature', signature);
+      formData.append('timestamp', timestamp.toString());
+      
+      const endpoint = `https://api.cloudinary.com/v1_1/${process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME}/image/upload`;
+      
+      const res = await fetch(endpoint, { method: 'POST', body: formData });
+      if (!res.ok) throw new Error('Cloudinary upload failed');
+      const { secure_url, public_id } = await res.json();
       setUploadProgress(100);
 
       await setDoc(courseDocRef, {
@@ -106,7 +98,8 @@ export default function InstructorDashboard() {
         instructorId: user.uid,
         instructorName: profile.email,
         createdAt: serverTimestamp(),
-        coverImageUrl,
+        coverImageUrl: secure_url,
+        coverImagePublicId: public_id,
       });
 
       toast({

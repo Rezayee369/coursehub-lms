@@ -2,8 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { collection, query, where, orderBy, getDocs, deleteDoc, doc } from 'firebase/firestore';
-import { db, storage } from '@/lib/firebase';
-import { ref, deleteObject } from 'firebase/storage';
+import { db } from '@/lib/firebase';
 import type { LearningMaterial, UserProfile } from '@/lib/types';
 import { Button } from './ui/button';
 import { useToast } from '@/hooks/use-toast';
@@ -20,6 +19,7 @@ import {
 } from "@/components/ui/table"
 import { Alert, AlertDescription, AlertTitle } from './ui/alert';
 import { useTranslation } from '@/providers/language-provider';
+import { deleteCloudinaryResource } from '@/app/actions/cloudinary';
 
 interface LearningMaterialsManagerProps {
   courseId: string;
@@ -42,11 +42,11 @@ export default function LearningMaterialsManager({ courseId, profile, isEnrolled
     try {
       const q = query(
         collection(db, 'learningMaterials'),
-        where('courseId', '==', courseId)
+        where('courseId', '==', courseId),
+        orderBy('createdAt', 'asc')
       );
       const querySnapshot = await getDocs(q);
       const materialsList = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as LearningMaterial[];
-      materialsList.sort((a, b) => a.createdAt.toMillis() - b.createdAt.toMillis());
       setMaterials(materialsList);
     } catch (error) {
       console.error("Error fetching materials:", error);
@@ -58,15 +58,14 @@ export default function LearningMaterialsManager({ courseId, profile, isEnrolled
 
   useEffect(() => {
     fetchMaterials();
-  }, [courseId, toast, t]);
+  }, [courseId]);
 
   const handleDelete = async (material: LearningMaterial) => {
     if (!window.confirm(`${t('learningMaterials.deleteConfirm')} "${material.name}"?`)) return;
 
     try {
-      // Delete file from storage
-      const fileRef = ref(storage, material.url);
-      await deleteObject(fileRef);
+      // Delete file from Cloudinary
+      await deleteCloudinaryResource(material.publicId);
       // Delete document from firestore
       await deleteDoc(doc(db, 'learningMaterials', material.id));
       setMaterials(materials.filter(m => m.id !== material.id));

@@ -20,6 +20,7 @@ export interface Course {
   instructorName: string;
   createdAt: Timestamp;
   coverImageUrl: string;
+  coverImagePublicId?: string;
   level: 'Beginner' | 'Intermediate' | 'Advanced';
   category: string;
 }
@@ -30,6 +31,7 @@ export interface LearningMaterial {
   name: string;
   fileType: string; // e.g. 'application/pdf', 'video/mp4'
   url: string;
+  publicId: string;
   createdAt: Timestamp;
 }
 
@@ -66,6 +68,7 @@ export interface Homework {
     description: string;
     dueDate: Timestamp;
     attachmentUrl?: string;
+    attachmentPublicId?: string;
     createdAt: Timestamp;
 }
 
@@ -75,6 +78,7 @@ export interface HomeworkSubmission {
     studentId: string;
     courseId: string;
     fileUrl: string;
+    publicId: string;
     submittedAt: Timestamp;
 }
 

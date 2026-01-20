@@ -3,8 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { doc, getDoc, updateDoc, deleteDoc, arrayUnion, arrayRemove } from 'firebase/firestore';
-import { db, storage } from '@/lib/firebase';
-import { ref, uploadBytesResumable, getDownloadURL, deleteObject, listAll } from 'firebase/storage';
+import { db } from '@/lib/firebase';
 import { useAuth } from '@/hooks/use-auth';
 import type { Course } from '@/lib/types';
 import { Button } from '@/components/ui/button';
@@ -31,6 +30,7 @@ import ExamsManager from '@/components/exams-manager';
 import HomeworkManager from '@/components/homework-manager';
 import AttendanceManager from '@/components/attendance-manager';
 import { useTranslation } from '@/providers/language-provider';
+import { deleteCloudinaryResource, deleteResourcesByPrefix, getCloudinarySignature } from '@/app/actions/cloudinary';
 
 
 export default function CourseDetailPage() {
@@ -69,7 +69,7 @@ export default function CourseDetailPage() {
     if (courseId) {
       fetchCourse();
     }
-  }, [courseId, router, toast, t]);
+  }, [courseId]);
 
   useEffect(() => {
     if (profile && course) {
@@ -102,12 +102,18 @@ export default function CourseDetailPage() {
     if (!course) return;
     setIsDeleting(true);
     try {
-      const courseFolderRef = ref(storage, `courses/${course.id}`);
-      const fileList = await listAll(courseFolderRef);
-      await Promise.all(fileList.items.map(itemRef => deleteObject(itemRef)));
+      // Delete all associated files in Cloudinary
+      if (course.coverImagePublicId) {
+        await deleteCloudinaryResource(course.coverImagePublicId);
+      }
+      await deleteResourcesByPrefix(`courses/${course.id}`);
       
+      // Delete the course document from Firestore
       await deleteDoc(doc(db, 'courses', course.id));
       
+      // Note: This does not delete sub-collections like exams, homework, materials etc. from Firestore.
+      // A more robust solution would use a Firebase Function to handle cascading deletes.
+
       toast({ title: t('toast.success'), description: t('coursePage.deleteToastSuccess') });
       router.push('/dashboard');
     } catch (error) {
@@ -116,32 +122,10 @@ export default function CourseDetailPage() {
       setShowDeleteConfirm(false);
     }
   };
-  
-  const uploadFile = (file: File, path: string): Promise<string> => {
-    return new Promise((resolve, reject) => {
-      const storageRef = ref(storage, path);
-      const uploadTask = uploadBytesResumable(storageRef, file);
-
-      uploadTask.on('state_changed',
-        (snapshot) => {
-          const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
-          setUploadProgress(progress);
-        },
-        (error) => {
-          reject(error);
-        },
-        async () => {
-          const downloadURL = await getDownloadURL(uploadTask.snapshot.ref);
-          resolve(downloadURL);
-        }
-      );
-    });
-  };
 
   const handleUpdateCourse = async (data: Partial<{ title: string; description: string; category: string; level: 'Beginner' | 'Intermediate' | 'Advanced'; coverImage: File; }>) => {
     if (!course) return;
-    setUploadProgress(0);
-
+    
     try {
       const dataToUpdate: any = {};
       if (data.title) dataToUpdate.title = data.title;
@@ -150,14 +134,34 @@ export default function CourseDetailPage() {
       if (data.level) dataToUpdate.level = data.level;
 
       if(data.coverImage) {
-        const newCoverImagePath = `courses/${course.id}/cover-${data.coverImage.name}`;
-        dataToUpdate.coverImageUrl = await uploadFile(data.coverImage, newCoverImagePath);
-        if (course.coverImageUrl) {
-          const oldCoverRef = ref(storage, course.coverImageUrl);
-          deleteObject(oldCoverRef).catch(e => console.log("Old cover image could not be deleted or did not exist", e));
+        setUploadProgress(0);
+        const folder = `courses/${course.id}`;
+        const { signature, timestamp } = await getCloudinarySignature(folder);
+
+        const formData = new FormData();
+        formData.append('file', data.coverImage);
+        formData.append('folder', folder);
+        formData.append('api_key', process.env.NEXT_PUBLIC_CLOUDINARY_API_KEY!);
+        formData.append('signature', signature);
+        formData.append('timestamp', timestamp.toString());
+
+        const endpoint = `https://api.cloudinary.com/v1_1/${process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME}/image/upload`;
+        
+        const res = await fetch(endpoint, { method: 'POST', body: formData });
+        
+        if (!res.ok) throw new Error('Cloudinary upload failed');
+
+        const { secure_url, public_id } = await res.json();
+        
+        dataToUpdate.coverImageUrl = secure_url;
+        dataToUpdate.coverImagePublicId = public_id;
+        
+        setUploadProgress(100);
+
+        if (course.coverImagePublicId) {
+          await deleteCloudinaryResource(course.coverImagePublicId);
         }
       }
-      setUploadProgress(100);
       
       const courseDocRef = doc(db, 'courses', course.id);
       await updateDoc(courseDocRef, dataToUpdate);

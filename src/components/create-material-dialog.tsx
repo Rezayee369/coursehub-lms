@@ -25,9 +25,9 @@ import { Input } from '@/components/ui/input';
 import { Progress } from './ui/progress';
 import { Label } from './ui/label';
 import { useToast } from '@/hooks/use-toast';
-import { ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
 import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
-import { db, storage } from '@/lib/firebase';
+import { db } from '@/lib/firebase';
+import { getCloudinarySignature } from '@/app/actions/cloudinary';
 
 const formSchema = z.object({
   name: z.string().min(3, 'نام فایل باید حداقل 3 کاراکتر باشد.'),
@@ -72,41 +72,65 @@ export default function CreateMaterialDialog({
   async function onSubmit(values: FormData) {
     setUploadProgress(0);
     const file = values.file;
-    const filePath = `courses/${courseId}/materials/${Date.now()}-${file.name}`;
-    const storageRef = ref(storage, filePath);
-    const uploadTask = uploadBytesResumable(storageRef, file);
+    const folder = `courses/${courseId}/materials`;
 
-    uploadTask.on('state_changed',
-      (snapshot) => {
-        const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
-        setUploadProgress(progress);
-      },
-      (error) => {
-        console.error("Upload error:", error);
-        toast({ variant: 'destructive', title: 'خطا در بارگذاری', description: 'امکان بارگذاری فایل وجود ندارد.' });
-        setUploadProgress(null);
-      },
-      async () => {
-        try {
-          const downloadURL = await getDownloadURL(uploadTask.snapshot.ref);
-          await addDoc(collection(db, 'learningMaterials'), {
-            courseId: courseId,
-            name: values.name,
-            url: downloadURL,
-            fileType: file.type,
-            createdAt: serverTimestamp(),
-          });
-          toast({ title: 'موفقیت', description: 'فایل آموزشی با موفقیت بارگذاری شد.' });
-          form.reset();
-          onUploadSuccess();
-          onOpenChange(false);
-        } catch (error) {
-          toast({ variant: 'destructive', title: 'خطا در ذخیره‌سازی', description: 'امکان ذخیره اطلاعات فایل وجود ندارد.' });
-        } finally {
-          setUploadProgress(null);
+    try {
+      const { signature, timestamp } = await getCloudinarySignature(folder);
+      
+      const formData = new FormData();
+      formData.append('file', file);
+      formData.append('folder', folder);
+      formData.append('api_key', process.env.NEXT_PUBLIC_CLOUDINARY_API_KEY!);
+      formData.append('signature', signature);
+      formData.append('timestamp', timestamp.toString());
+      
+      const endpoint = `https://api.cloudinary.com/v1_1/${process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME}/auto/upload`;
+      
+      // Note: Using XMLHttpRequest for progress tracking
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', endpoint, true);
+
+      xhr.upload.onprogress = function (e) {
+        if (e.lengthComputable) {
+          const progress = (e.loaded / e.total) * 100;
+          setUploadProgress(progress);
         }
-      }
-    );
+      };
+
+      const uploadPromise = new Promise<{ secure_url: string; public_id: string; }>((resolve, reject) => {
+          xhr.onload = function () {
+              if (xhr.status === 200) {
+                  resolve(JSON.parse(xhr.responseText));
+              } else {
+                  reject(new Error('Upload failed'));
+              }
+          };
+          xhr.onerror = function () {
+              reject(new Error('Upload failed with a network error.'));
+          };
+          xhr.send(formData);
+      });
+        
+      const { secure_url, public_id } = await uploadPromise;
+
+      await addDoc(collection(db, 'learningMaterials'), {
+        courseId: courseId,
+        name: values.name,
+        url: secure_url,
+        publicId: public_id,
+        fileType: file.type,
+        createdAt: serverTimestamp(),
+      });
+
+      toast({ title: 'موفقیت', description: 'فایل آموزشی با موفقیت بارگذاری شد.' });
+      form.reset();
+      onUploadSuccess();
+      onOpenChange(false);
+    } catch (error) {
+        toast({ variant: 'destructive', title: 'خطا در بارگذاری', description: 'امکان بارگذاری فایل وجود ندارد.' });
+    } finally {
+        setUploadProgress(null);
+    }
   }
 
   return (

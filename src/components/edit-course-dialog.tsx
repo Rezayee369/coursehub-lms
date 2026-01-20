@@ -53,7 +53,6 @@ const formSchemaFactory = (t: (key: any) => string) => z.object({
     ),
 });
 
-
 type FormData = z.infer<ReturnType<typeof formSchemaFactory>>;
 
 interface EditCourseDialogProps {
@@ -78,27 +77,32 @@ export default function EditCourseDialog({
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      title: course.title || '',
-      description: course.description || '',
-      category: course.category || '',
-      level: course.level,
+      title: course?.title || '',
+      description: course?.description || '',
+      category: course?.category || '',
+      level: course?.level || 'Beginner',
+      coverImage: undefined, // این مهم است - باید undefined باشد نه ''
     },
   });
   
   useEffect(() => {
-    if (course) {
+    if (course && open) {
       form.reset({
         title: course.title || '',
         description: course.description || '',
         category: course.category || '',
-        level: course.level,
+        level: course.level || 'Beginner',
+        coverImage: undefined,
       });
     }
   }, [course, form, open]);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>, field: any) => {
-    if (e.target.files && e.target.files.length > 0) {
-      field.onChange(e.target.files[0]);
+    const files = e.target.files;
+    if (files && files.length > 0) {
+      field.onChange(files[0]);
+    } else {
+      field.onChange(undefined);
     }
   };
 
@@ -110,15 +114,15 @@ export default function EditCourseDialog({
     if (values.level !== course.level) changedValues.level = values.level;
     if (values.coverImage) changedValues.coverImage = values.coverImage;
 
-    if(Object.keys(changedValues).length > 0) {
+    if (Object.keys(changedValues).length > 0) {
       await onUpdate(changedValues);
     } else {
-        onOpenChange(false);
+      onOpenChange(false);
     }
   }
 
   return (
-    <Dialog open={open} onOpenChange={(isOpen) => { if (!isSubmitting) onOpenChange(isOpen)}}>
+    <Dialog open={open} onOpenChange={(isOpen) => { if (!isSubmitting) onOpenChange(isOpen); }}>
       <DialogContent className="sm:max-w-[480px]">
         <DialogHeader>
           <DialogTitle className="text-2xl">{t('editCourseDialog.title')}</DialogTitle>
@@ -135,7 +139,12 @@ export default function EditCourseDialog({
                 <FormItem>
                   <FormLabel>{t('instructorDashboard.createCourseDialog.courseTitle')}</FormLabel>
                   <FormControl>
-                    <Input placeholder={t('instructorDashboard.createCourseDialog.courseTitlePlaceholder')} {...field} disabled={isSubmitting} />
+                    <Input 
+                      placeholder={t('instructorDashboard.createCourseDialog.courseTitlePlaceholder')} 
+                      {...field} 
+                      value={field.value || ''} 
+                      disabled={isSubmitting} 
+                    />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -152,6 +161,7 @@ export default function EditCourseDialog({
                       placeholder={t('instructorDashboard.createCourseDialog.courseDescriptionPlaceholder')}
                       className="min-h-[120px]"
                       {...field}
+                      value={field.value || ''}
                       disabled={isSubmitting}
                     />
                   </FormControl>
@@ -167,7 +177,12 @@ export default function EditCourseDialog({
                   <FormItem>
                     <FormLabel>{t('instructorDashboard.createCourseDialog.courseCategory')}</FormLabel>
                     <FormControl>
-                      <Input placeholder={t('instructorDashboard.createCourseDialog.courseCategoryPlaceholder')} {...field} disabled={isSubmitting} />
+                      <Input 
+                        placeholder={t('instructorDashboard.createCourseDialog.courseCategoryPlaceholder')} 
+                        {...field} 
+                        value={field.value || ''}
+                        disabled={isSubmitting} 
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -179,7 +194,12 @@ export default function EditCourseDialog({
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>{t('instructorDashboard.createCourseDialog.courseLevel')}</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value} disabled={isSubmitting} dir={language === 'fa' ? 'rtl' : 'ltr'}>
+                    <Select 
+                      onValueChange={field.onChange} 
+                      value={field.value || 'Beginner'} 
+                      disabled={isSubmitting} 
+                      dir={language === 'fa' ? 'rtl' : 'ltr'}
+                    >
                       <FormControl>
                         <SelectTrigger>
                           <SelectValue placeholder={t('instructorDashboard.createCourseDialog.selectLevel')} />
@@ -197,26 +217,37 @@ export default function EditCourseDialog({
               />
             </div>
             <FormField
-                control={form.control}
-                name="coverImage"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>{t('editCourseDialog.newCoverImage')}</FormLabel>
-                    <FormControl>
-                      <Input type="file" accept="image/*" onChange={(e) => handleFileChange(e, field)} disabled={isSubmitting} />
-                    </FormControl>
-                     <FormMessage />
-                  </FormItem>
-                )}
-              />
-            
-             {isSubmitting && (
-                <div className="space-y-2">
-                    <Label>{t('editCourseDialog.uploading')}</Label>
-                    <Progress value={uploadProgress} />
-                    <p className="text-sm text-muted-foreground text-center">{Math.round(uploadProgress ?? 0)}%</p>
-                </div>
+              control={form.control}
+              name="coverImage"
+              render={({ field: { value, onChange, ...field } }) => (
+                <FormItem>
+                  <FormLabel>{t('editCourseDialog.newCoverImage')}</FormLabel>
+                  <FormControl>
+                    <Input 
+                      type="file" 
+                      accept="image/*" 
+                      onChange={(e) => handleFileChange(e, { onChange })} 
+                      disabled={isSubmitting}
+                      {...field}
+                    />
+                  </FormControl>
+                  {value && (
+                    <p className="text-sm text-muted-foreground">
+                      {value.name}
+                    </p>
+                  )}
+                  <FormMessage />
+                </FormItem>
               )}
+            />
+            
+            {isSubmitting && (
+              <div className="space-y-2">
+                <Label>{t('editCourseDialog.uploading')}</Label>
+                <Progress value={uploadProgress || 0} />
+                <p className="text-sm text-muted-foreground text-center">{Math.round(uploadProgress || 0)}%</p>
+              </div>
+            )}
 
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={isSubmitting}>

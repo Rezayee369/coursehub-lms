@@ -25,11 +25,11 @@ import { Input } from '@/components/ui/input';
 import { Progress } from './ui/progress';
 import { Label } from './ui/label';
 import { useToast } from '@/hooks/use-toast';
-import { ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
 import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
-import { db, storage } from '@/lib/firebase';
+import { db } from '@/lib/firebase';
 import type { Homework } from '@/lib/types';
 import { useAuth } from '@/hooks/use-auth';
+import { getCloudinarySignature } from '@/app/actions/cloudinary';
 
 const formSchema = z.object({
   submissionFile: z
@@ -80,41 +80,63 @@ export default function SubmitHomeworkDialog({
 
     setUploadProgress(0);
     const file = values.submissionFile;
-    const filePath = `courses/${courseId}/homeworkSubmissions/${user.uid}/${homework.id}-${file.name}`;
-    const storageRef = ref(storage, filePath);
-    const uploadTask = uploadBytesResumable(storageRef, file);
+    const folder = `courses/${courseId}/homeworkSubmissions/${user.uid}`;
 
-    uploadTask.on('state_changed',
-      (snapshot) => {
-        const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
-        setUploadProgress(progress);
-      },
-      (error) => {
-        console.error("Upload error:", error);
-        toast({ variant: 'destructive', title: 'خطا در بارگذاری', description: 'امکان بارگذاری فایل وجود ندارد.' });
-        setUploadProgress(null);
-      },
-      async () => {
-        try {
-          const downloadURL = await getDownloadURL(uploadTask.snapshot.ref);
-          await addDoc(collection(db, 'homeworkSubmissions'), {
-            courseId,
-            homeworkId: homework.id,
-            studentId: user.uid,
-            fileUrl: downloadURL,
-            submittedAt: serverTimestamp(),
-          });
-          toast({ title: 'موفقیت', description: 'تکلیف شما با موفقیت ارسال شد.' });
-          form.reset();
-          onUploadSuccess();
-          onOpenChange(false);
-        } catch (error) {
-          toast({ variant: 'destructive', title: 'خطا در ذخیره‌سازی', description: 'امکان ذخیره اطلاعات ارسال وجود ندارد.' });
-        } finally {
-          setUploadProgress(null);
+    try {
+      const { signature, timestamp } = await getCloudinarySignature(folder);
+      
+      const formData = new FormData();
+      formData.append('file', file);
+      formData.append('folder', folder);
+      formData.append('api_key', process.env.NEXT_PUBLIC_CLOUDINARY_API_KEY!);
+      formData.append('signature', signature);
+      formData.append('timestamp', timestamp.toString());
+      
+      const endpoint = `https://api.cloudinary.com/v1_1/${process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME}/auto/upload`;
+
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', endpoint, true);
+
+      xhr.upload.onprogress = function (e) {
+        if (e.lengthComputable) {
+          const progress = (e.loaded / e.total) * 100;
+          setUploadProgress(progress);
         }
-      }
-    );
+      };
+
+      const uploadPromise = new Promise<{ secure_url: string; public_id: string; }>((resolve, reject) => {
+          xhr.onload = function () {
+              if (xhr.status === 200) {
+                  resolve(JSON.parse(xhr.responseText));
+              } else {
+                  reject(new Error('Upload failed'));
+              }
+          };
+          xhr.onerror = function () {
+              reject(new Error('Upload failed with a network error.'));
+          };
+          xhr.send(formData);
+      });
+        
+      const { secure_url, public_id } = await uploadPromise;
+
+      await addDoc(collection(db, 'homeworkSubmissions'), {
+        courseId,
+        homeworkId: homework.id,
+        studentId: user.uid,
+        fileUrl: secure_url,
+        publicId: public_id,
+        submittedAt: serverTimestamp(),
+      });
+      toast({ title: 'موفقیت', description: 'تکلیف شما با موفقیت ارسال شد.' });
+      form.reset();
+      onUploadSuccess();
+      onOpenChange(false);
+    } catch (error) {
+        toast({ variant: 'destructive', title: 'خطا در ذخیره‌سازی', description: 'امکان ذخیره اطلاعات ارسال وجود ندارد.' });
+    } finally {
+        setUploadProgress(null);
+    }
   }
 
   return (

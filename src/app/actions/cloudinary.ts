@@ -1,0 +1,51 @@
+'use server';
+
+import { v2 as cloudinary } from 'cloudinary';
+
+if (
+  !process.env.CLOUDINARY_CLOUD_NAME ||
+  !process.env.CLOUDINARY_API_KEY ||
+  !process.env.CLOUDINARY_API_SECRET
+) {
+  throw new Error('Cloudinary environment variables are not set.');
+}
+
+cloudinary.config({
+  cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+  api_key: process.env.CLOUDINARY_API_KEY,
+  api_secret: process.env.CLOUDINARY_API_SECRET,
+  secure: true,
+});
+
+export async function getCloudinarySignature(folder: string) {
+  const timestamp = Math.round(new Date().getTime() / 1000);
+
+  const signature = cloudinary.utils.api_sign_request(
+    {
+      timestamp: timestamp,
+      folder: folder,
+    },
+    process.env.CLOUDINARY_API_SECRET!
+  );
+
+  return { timestamp, signature };
+}
+
+export async function deleteCloudinaryResource(publicId: string) {
+  try {
+    const result = await cloudinary.uploader.destroy(publicId);
+    return result;
+  } catch (error) {
+    console.error('Error deleting cloudinary resource: ', error);
+    throw new Error('Failed to delete resource from Cloudinary.');
+  }
+}
+
+export async function deleteResourcesByPrefix(prefix: string) {
+    try {
+        await cloudinary.api.delete_resources_by_prefix(prefix);
+    } catch (error) {
+        console.error(`Error deleting resources with prefix ${prefix}:`, error);
+        throw new Error('Failed to delete Cloudinary resources.');
+    }
+}
