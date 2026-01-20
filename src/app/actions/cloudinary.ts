@@ -2,22 +2,25 @@
 
 import { v2 as cloudinary } from 'cloudinary';
 
-if (
-  !process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME ||
-  !process.env.NEXT_PUBLIC_CLOUDINARY_API_KEY ||
-  !process.env.CLOUDINARY_API_SECRET
-) {
-  throw new Error('Cloudinary environment variables are not set.');
+const ensureCloudinaryConfig = () => {
+    if (
+      !process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME ||
+      !process.env.NEXT_PUBLIC_CLOUDINARY_API_KEY ||
+      !process.env.CLOUDINARY_API_SECRET
+    ) {
+      throw new Error('Cloudinary environment variables are not set.');
+    }
+
+    cloudinary.config({
+      cloud_name: process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME,
+      api_key: process.env.NEXT_PUBLIC_CLOUDINARY_API_KEY,
+      api_secret: process.env.CLOUDINARY_API_SECRET,
+      secure: true,
+    });
 }
 
-cloudinary.config({
-  cloud_name: process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME,
-  api_key: process.env.NEXT_PUBLIC_CLOUDINARY_API_KEY,
-  api_secret: process.env.CLOUDINARY_API_SECRET,
-  secure: true,
-});
-
 export async function getCloudinarySignature(folder: string) {
+  ensureCloudinaryConfig();
   const timestamp = Math.round(new Date().getTime() / 1000);
 
   const signature = cloudinary.utils.api_sign_request(
@@ -32,6 +35,7 @@ export async function getCloudinarySignature(folder: string) {
 }
 
 export async function deleteCloudinaryResource(publicId: string) {
+  ensureCloudinaryConfig();
   try {
     const result = await cloudinary.uploader.destroy(publicId);
     return result;
@@ -42,6 +46,7 @@ export async function deleteCloudinaryResource(publicId: string) {
 }
 
 export async function deleteResourcesByPrefix(prefix: string) {
+    ensureCloudinaryConfig();
     try {
         await cloudinary.api.delete_resources_by_prefix(prefix);
     } catch (error) {
