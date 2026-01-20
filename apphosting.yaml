@@ -9,7 +9,7 @@ env:
     value: "lms-mvp-49624"
 
   - variable: NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET
-    value: "lms-mvp-49624.firebasestorage.app"
+    value: "lms-mvp-49624.appspot.com"
 
   - variable: NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID
     value: "1028427537889"

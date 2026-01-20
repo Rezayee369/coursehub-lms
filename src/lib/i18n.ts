@@ -54,7 +54,7 @@ export const translations: Translations = {
       toastErrorTitle: 'Login Failed',
       toastErrorDescription: 'An unexpected error occurred. Please try again.',
       toastErrorUserNotFound: 'No account found with this email. Please check your email or sign up.',
-      toastErrorWrongPassword: 'Incorrect password. Please try again.',
+      toastErrorWrongPassword: 'Incorrect email or password. Please try again.',
     },
     signup: {
         createAccount: "Create an Account",
@@ -476,7 +476,7 @@ export const translations: Translations = {
         toastErrorTitle: 'ورود ناموفق',
         toastErrorDescription: 'خطای غیرمنتظره‌ای رخ داد. لطفاً دوباره تلاش کنید.',
         toastErrorUserNotFound: 'حسابی با این ایمیل یافت نشد. لطفاً ایمیل خود را بررسی کرده یا ثبت نام کنید.',
-        toastErrorWrongPassword: 'رمز عبور نادرست است. لطفاً دوباره تلاش کنید.',
+        toastErrorWrongPassword: 'ایمیل یا رمز عبور نادرست است. لطفاً دوباره تلاش کنید.',
     },
     signup: {
         createAccount: 'ایجاد حساب کاربری',
