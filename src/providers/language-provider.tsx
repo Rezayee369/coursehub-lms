@@ -1,76 +1,83 @@
 'use client';
 
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import { createContext, useContext, useEffect, useState, ReactNode, useCallback } from 'react';
 import { translations, TranslationKey } from '@/lib/i18n';
 
-type Language = 'en' | 'fa';
+type Lang = 'fa' | 'en';
 
-interface LanguageContextType {
-  language: Language;
-  setLanguage: (language: Language) => void;
-  t: (key: TranslationKey) => string;
+function get(obj: any, path: string): string | undefined {
+    return path.split('.').reduce((acc, part) => acc && acc[part], obj);
 }
 
-const LanguageContext = createContext<LanguageContextType | undefined>(
-  undefined
-);
+type LanguageContextType = {
+  language: Lang;
+  setLanguage: (lang: Lang) => void;
+  dir: 'rtl' | 'ltr';
+  t: (key: TranslationKey, vars?: Record<string, string | number>) => string;
+};
 
-export function LanguageProvider({ children }: { children: React.ReactNode }) {
-  const [language, setLanguageState] = useState<Language>('en');
+const LanguageContext = createContext<LanguageContextType | null>(null);
+
+export function LanguageProvider({ children }: { children: ReactNode }) {
+  const [language, setLanguage] = useState<Lang>('en');
+  const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
-    const storedLang = localStorage.getItem('language') as Language | null;
-    if (storedLang && ['en', 'fa'].includes(storedLang)) {
-      setLanguageState(storedLang);
+    const stored = localStorage.getItem('lang') as Lang | null;
+    if (stored) {
+      setLanguage(stored);
     }
+    setMounted(true);
   }, []);
 
-  const setLanguage = (lang: Language) => {
-    setLanguageState(lang);
-    localStorage.setItem('language', lang);
-  };
-  
   useEffect(() => {
-    document.documentElement.lang = language;
-    document.documentElement.dir = language === 'fa' ? 'rtl' : 'ltr';
-  }, [language]);
-  
-  const t = (key: TranslationKey): string => {
-    const keys = key.split('.');
-    let result: any = translations[language];
-    for (const k of keys) {
-      result = result?.[k];
-      if (result === undefined) {
-        // Fallback to English if translation is missing
-        let fallbackResult: any = translations.en;
-        for (const fk of keys) {
-          fallbackResult = fallbackResult?.[fk];
-        }
-        return fallbackResult || key;
-      }
+    if (mounted) {
+      const dir = language === 'fa' ? 'rtl' : 'ltr';
+      document.documentElement.lang = language;
+      document.documentElement.dir = dir;
+      localStorage.setItem('lang', language);
     }
-    return result || key;
-  };
+  }, [language, mounted]);
+
+  const t = useCallback((key: TranslationKey, vars: Record<string, string | number> = {}): string => {
+    let text = get(translations[language], key) || get(translations['en'], key);
+
+    if (text === undefined) {
+        console.warn(`Translation key not found: "${key}"`);
+        return key;
+    }
+
+    for (const [varKey, varValue] of Object.entries(vars)) {
+        text = text.replace(`{${varKey}}`, String(varValue));
+    }
+    
+    return text;
+  }, [language]);
+
+  if (!mounted) {
+    return null;
+  }
 
   return (
-    <LanguageContext.Provider value={{ language, setLanguage, t }}>
+    <LanguageContext.Provider
+      value={{
+        language,
+        setLanguage,
+        dir: language === 'fa' ? 'rtl' : 'ltr',
+        t,
+      }}
+    >
       {children}
     </LanguageContext.Provider>
   );
 }
 
-export const useLanguage = () => {
-  const context = useContext(LanguageContext);
-  if (context === undefined) {
-    throw new Error('useLanguage must be used within a LanguageProvider');
+export function useLanguage() {
+  const ctx = useContext(LanguageContext);
+  if (!ctx) {
+    throw new Error('useLanguage must be used inside LanguageProvider');
   }
-  return context;
-};
+  return ctx;
+}
 
-export const useTranslation = () => {
-  const context = useContext(LanguageContext);
-  if (context === undefined) {
-    throw new Error('useTranslation must be used within a LanguageProvider');
-  }
-  return { t: context.t };
-};
+export const useTranslation = useLanguage;

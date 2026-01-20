@@ -7,9 +7,15 @@ import { BookOpenCheck, GraduationCap, PenTool, Zap, ShieldCheck } from 'lucide-
 import { useTranslation } from '@/providers/language-provider';
 import ThemeSwitcher from '@/components/theme-switcher';
 import LanguageSwitcher from '@/components/language-switcher';
+import { useEffect, useState } from 'react';
 
 export default function LandingPage() {
   const { t } = useTranslation();
+  const [year, setYear] = useState(new Date().getFullYear());
+
+  useEffect(() => {
+    setYear(new Date().getFullYear());
+  }, []);
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
@@ -109,7 +115,7 @@ export default function LandingPage() {
 
       <footer className="border-t">
         <div className="container flex h-16 items-center justify-between text-sm text-muted-foreground">
-          <p>&copy; {new Date().getFullYear()} {t('appName')}. {t('landing.footerRights')}</p>
+          <p>&copy; {year} {t('appName')}. {t('landing.footerRights')}</p>
           <div className="flex gap-4">
             <Link href="#" className="hover:text-foreground">{t('landing.footerTerms')}</Link>
             <Link href="#" className="hover:text-foreground">{t('landing.footerPrivacy')}</Link>
