@@ -30,7 +30,7 @@ import LearningMaterialsManager from '@/components/learning-materials-manager';
 import ExamsManager from '@/components/exams-manager';
 import HomeworkManager from '@/components/homework-manager';
 import AttendanceManager from '@/components/attendance-manager';
-import { getCloudinarySignature, deleteCloudinaryResource, deleteResourcesByPrefix } from '@/app/actions/cloudinary';
+import { deleteCloudinaryResource, deleteResourcesByPrefix } from '@/app/actions/cloudinary';
 
 export default function CourseDetailPage() {
   const router = useRouter();
@@ -144,16 +144,17 @@ export default function CourseDetailPage() {
         try {
           setUploadProgress(0);
           const folder = `courses/${course.id}`;
-          const { signature, timestamp } = await getCloudinarySignature(folder);
+
+          if (!process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME || !process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET) {
+            throw new Error('Cloudinary configuration is missing for upload preset.');
+          }
   
           const formData = new FormData();
           formData.append('file', data.coverImage);
           formData.append('folder', folder);
-          formData.append('api_key', process.env.NEXT_PUBLIC_CLOUDINARY_API_KEY!);
-          formData.append('signature', signature);
-          formData.append('timestamp', timestamp.toString());
+          formData.append('upload_preset', process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET);
   
-          const endpoint = `https://api.cloudinary.com/v1_1/${process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME}/image/upload`;
+          const endpoint = `https://api.cloudinary.com/v1_1/${process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME}/auto/upload`;
           
           const uploadResult = await new Promise<{ secure_url: string; public_id: string }>((resolve, reject) => {
             const xhr = new XMLHttpRequest();
@@ -174,7 +175,7 @@ export default function CourseDetailPage() {
                   reject(new Error('Failed to parse Cloudinary response'));
                 }
               } else {
-                reject(new Error(`Upload failed with status: ${xhr.status}`));
+                reject(new Error(`Upload failed with status: ${xhr.statusText} (${xhr.status})`));
               }
             });
   
