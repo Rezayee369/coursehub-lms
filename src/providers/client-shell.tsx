@@ -1,19 +1,19 @@
 'use client';
 
-import { ReactNode, useEffect, useState } from 'react';
-import { ThemeProvider } from '@/providers/theme-provider';
+import { ReactNode } from 'react';
+import { ThemeProvider, type Theme } from '@/providers/theme-provider';
 import { LanguageProvider } from '@/providers/language-provider';
 import { AuthProvider } from '@/providers/auth-provider';
 import { Toaster } from '@/components/ui/toaster';
 
-export default function ClientShell({ children }: { children: ReactNode }) {
-  const [mounted, setMounted] = useState(false);
+type ClientShellProps = {
+  children: ReactNode;
+  initialTheme?: Theme;
+};
 
-  useEffect(() => setMounted(true), []);
-  if (!mounted) return null; // ⬅️ کلید حل hydration
-
+export default function ClientShell({ children, initialTheme }: ClientShellProps) {
   return (
-    <ThemeProvider>
+    <ThemeProvider initialTheme={initialTheme}>
       <LanguageProvider>
         <AuthProvider>
           {children}
