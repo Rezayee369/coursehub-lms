@@ -86,7 +86,6 @@ export default function CreateMaterialDialog({
       
       const endpoint = `https://api.cloudinary.com/v1_1/${process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME}/auto/upload`;
       
-      // Note: Using XMLHttpRequest for progress tracking
       const xhr = new XMLHttpRequest();
       xhr.open('POST', endpoint, true);
 
@@ -113,8 +112,8 @@ export default function CreateMaterialDialog({
         
       const { secure_url, public_id } = await uploadPromise;
 
-      await addDoc(collection(db, 'learningMaterials'), {
-        courseId: courseId,
+      const materialsPath = `courses/${courseId}/materials`;
+      await addDoc(collection(db, materialsPath), {
         name: values.name,
         url: secure_url,
         publicId: public_id,

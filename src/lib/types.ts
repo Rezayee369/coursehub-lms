@@ -27,7 +27,6 @@ export interface Course {
 
 export interface LearningMaterial {
   id: string;
-  courseId: string;
   name: string;
   fileType: string; // e.g. 'application/pdf', 'video/mp4'
   url: string;

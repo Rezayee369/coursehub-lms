@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { collection, query, where, orderBy, getDocs, deleteDoc, doc } from 'firebase/firestore';
+import { collection, query, orderBy, getDocs, deleteDoc, doc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import type { LearningMaterial, UserProfile } from '@/lib/types';
 import { Button } from './ui/button';
@@ -32,6 +32,7 @@ export default function LearningMaterialsManager({ courseId, profile, isEnrolled
   const [loading, setLoading] = useState(true);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [selectedVideo, setSelectedVideo] = useState<LearningMaterial | null>(null);
+  const [selectedPdf, setSelectedPdf] = useState<LearningMaterial | null>(null);
   const { toast } = useToast();
   const { t } = useTranslation();
 
@@ -40,11 +41,8 @@ export default function LearningMaterialsManager({ courseId, profile, isEnrolled
   const fetchMaterials = async () => {
     setLoading(true);
     try {
-      const q = query(
-        collection(db, 'learningMaterials'),
-        where('courseId', '==', courseId),
-        orderBy('createdAt', 'asc')
-      );
+      const materialsPath = `courses/${courseId}/materials`;
+      const q = query(collection(db, materialsPath), orderBy('createdAt', 'asc'));
       const querySnapshot = await getDocs(q);
       const materialsList = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as LearningMaterial[];
       setMaterials(materialsList);
@@ -58,23 +56,37 @@ export default function LearningMaterialsManager({ courseId, profile, isEnrolled
 
   useEffect(() => {
     fetchMaterials();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [courseId]);
 
   const handleDelete = async (material: LearningMaterial) => {
     if (!window.confirm(`${t('learningMaterials.deleteConfirm')} "${material.name}"?`)) return;
 
     try {
-      // Delete file from Cloudinary
       await deleteCloudinaryResource(material.publicId);
-      // Delete document from firestore
-      await deleteDoc(doc(db, 'learningMaterials', material.id));
+      
+      const materialDocRef = doc(db, `courses/${courseId}/materials`, material.id);
+      await deleteDoc(materialDocRef);
+      
       setMaterials(materials.filter(m => m.id !== material.id));
+      if (selectedVideo?.id === material.id) setSelectedVideo(null);
+      if (selectedPdf?.id === material.id) setSelectedPdf(null);
       toast({ title: t('toast.success'), description: t('learningMaterials.toast.deleteSuccess') });
     } catch (error) {
       console.error("Error deleting material:", error);
       toast({ variant: 'destructive', title: t('toast.error'), description: t('learningMaterials.toast.deleteError') });
     }
   };
+
+  const handleSelectVideo = (material: LearningMaterial) => {
+    setSelectedPdf(null);
+    setSelectedVideo(material);
+  }
+
+  const handleSelectPdf = (material: LearningMaterial) => {
+    setSelectedVideo(null);
+    setSelectedPdf(material);
+  }
 
   if (loading) {
     return <Skeleton className="h-48 w-full" />;
@@ -118,6 +130,15 @@ export default function LearningMaterialsManager({ courseId, profile, isEnrolled
         </div>
       )}
 
+      {selectedPdf && (
+        <div className="space-y-4">
+            <h3 className="text-xl font-semibold">{selectedPdf.name}</h3>
+            <div className='w-full aspect-[4/3] rounded-lg overflow-hidden border'>
+                <iframe src={selectedPdf.url} className="w-full h-full" title={selectedPdf.name} />
+            </div>
+        </div>
+      )}
+
       {materials.length === 0 ? (
         <p className="text-muted-foreground text-center py-8">{t('learningMaterials.empty')}</p>
       ) : (
@@ -126,7 +147,7 @@ export default function LearningMaterialsManager({ courseId, profile, isEnrolled
             <TableHeader>
               <TableRow>
                 <TableHead>{t('learningMaterials.dialog.name')}</TableHead>
-                <TableHead className="w-[120px]">{t('actions')}</TableHead>
+                <TableHead className="w-[120px] text-left">{t('actions')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -136,7 +157,7 @@ export default function LearningMaterialsManager({ courseId, profile, isEnrolled
                     {material.fileType.startsWith('video') ? <Video className="h-5 w-5 text-muted-foreground" /> : <File className="h-5 w-5 text-muted-foreground" />}
                     <span>{material.name}</span>
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="text-left">
                     <div className="flex items-center gap-2">
                       {isInstructor ? (
                         <Button variant="ghost" size="icon" onClick={() => handleDelete(material)}>
@@ -145,8 +166,12 @@ export default function LearningMaterialsManager({ courseId, profile, isEnrolled
                       ) : (
                         <>
                           {material.fileType.startsWith('video') ? (
-                            <Button variant="outline" size="sm" onClick={() => setSelectedVideo(material)}>
+                            <Button variant="outline" size="sm" onClick={() => handleSelectVideo(material)}>
                               {t('learningMaterials.play')}
+                            </Button>
+                          ) : material.fileType === 'application/pdf' ? (
+                             <Button variant="outline" size="sm" onClick={() => handleSelectPdf(material)}>
+                                {t('learningMaterials.preview')}
                             </Button>
                           ) : (
                             <Button variant="outline" size="sm" asChild>
