@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import '@/app/globals.css';
 import { cn } from '@/lib/utils';
 import ClientShell from '@/providers/client-shell';
 import { ptSans, vazirmatn } from '@/lib/fonts';
