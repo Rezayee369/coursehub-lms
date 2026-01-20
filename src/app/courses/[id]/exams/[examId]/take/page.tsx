@@ -54,6 +54,13 @@ export default function TakeExamPage() {
         return;
       }
       
+      if (!examId) {
+        setLoading(false);
+        toast({ variant: 'destructive', title: t('toast.error'), description: 'Exam ID is missing.' });
+        router.push(`/courses/${courseId}`);
+        return;
+      }
+
       const resultsQuery = query(collection(db, 'examResults'), where('studentId', '==', user.uid), where('examId', '==', examId));
       const resultsSnapshot = await getDocs(resultsQuery);
       if(!resultsSnapshot.empty) {
@@ -78,7 +85,7 @@ export default function TakeExamPage() {
       setLoading(false);
     };
 
-    if (examId && courseId && user) {
+    if (courseId && user) {
       fetchExam();
     }
   }, [examId, courseId, user, router, toast, t]);
@@ -90,8 +97,10 @@ export default function TakeExamPage() {
       setTimeLeft((prevTime) => {
         if (prevTime !== null && prevTime <= 1) {
           clearInterval(timer);
-          toast({ title: t('exams.timeUp'), description: "آزمون شما به صورت خودکار ثبت می‌شود."});
-          formRef.current?.requestSubmit();
+          if (formRef.current && !isLoading) {
+            toast({ title: t('exams.timeUp'), description: "آزمون شما به صورت خودکار ثبت می‌شود."});
+            formRef.current.requestSubmit();
+          }
           return 0;
         }
         return prevTime !== null ? prevTime - 1 : null;
@@ -99,7 +108,7 @@ export default function TakeExamPage() {
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [timeLeft, toast, t, formRef]);
+  }, [timeLeft, toast, t, formRef, isLoading]);
 
   const formatTime = (seconds: number | null): string => {
     if (seconds === null) return '';
@@ -116,7 +125,7 @@ export default function TakeExamPage() {
     const totalQuestions = exam.questions?.length || 0;
 
     if (totalQuestions > 0) {
-        exam.questions.forEach((q, index) => {
+        exam.questions?.forEach((q, index) => {
             const selectedAnswer = parseInt(data[`question_${index}`], 10);
             if (selectedAnswer === q.correctAnswerIndex) {
                 score++;
@@ -210,9 +219,9 @@ export default function TakeExamPage() {
         <Form {...form}>
             <form ref={formRef} onSubmit={form.handleSubmit(onSubmit)} className="space-y-10">
                 {totalQuestions > 0 ? (
-                    exam.questions.map((q, index) => (
+                    exam.questions?.map((q, index) => (
                         <FormField
-                            key={q.id}
+                            key={q.id || index}
                             control={form.control}
                             name={`question_${index}`}
                             rules={{ required: t('takeExamPage.validation.required') }}
