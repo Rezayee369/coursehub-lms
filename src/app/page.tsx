@@ -7,15 +7,10 @@ import { BookOpenCheck, GraduationCap, PenTool, Zap, ShieldCheck } from 'lucide-
 import { useTranslation } from '@/providers/language-provider';
 import ThemeSwitcher from '@/components/theme-switcher';
 import LanguageSwitcher from '@/components/language-switcher';
-import { useEffect, useState } from 'react';
 
 export default function LandingPage() {
   const { t } = useTranslation();
-  const [year, setYear] = useState(new Date().getFullYear());
-
-  useEffect(() => {
-    setYear(new Date().getFullYear());
-  }, []);
+  const year = new Date().getFullYear();
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
