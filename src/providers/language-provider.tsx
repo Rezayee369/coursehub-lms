@@ -16,25 +16,44 @@ type LanguageContextType = {
   t: (key: TranslationKey, vars?: Record<string, string | number>) => string;
 };
 
-const LanguageContext = createContext<LanguageContextType | null>(null);
+const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
 
-export function LanguageProvider({ children }: { children: ReactNode }) {
-  const [language, setLanguage] = useState<Lang>('en');
+interface LanguageProviderProps {
+    children: ReactNode;
+    initialLanguage?: Lang;
+    storageKey?: string;
+}
+
+export function LanguageProvider({
+    children,
+    initialLanguage = 'en',
+    storageKey = 'language',
+}: LanguageProviderProps) {
+  const [language, setLanguageState] = useState<Lang>(initialLanguage);
 
   useEffect(() => {
     const dir = language === 'fa' ? 'rtl' : 'ltr';
     document.documentElement.lang = language;
     document.documentElement.dir = dir;
   }, [language]);
+  
+  const setLanguage = useCallback((lang: Lang) => {
+    // Persist to cookie for future server renders.
+    document.cookie = `${storageKey}=${lang};path=/;max-age=31536000`;
+    // Update state
+    setLanguageState(lang);
+  }, [storageKey]);
 
   const t = useCallback((key: TranslationKey, vars: Record<string, string | number> = {}): string => {
+    // Fallback to English if a translation is missing.
     let text = get(translations[language], key) || get(translations['en'], key);
 
     if (text === undefined) {
-        console.warn(`Translation key not found: "${key}"`);
+        console.warn(`Translation key not found for language '${language}': "${key}"`);
         return key;
     }
 
+    // Replace placeholders like {variable}
     for (const [varKey, varValue] of Object.entries(vars)) {
         text = text.replace(`{${varKey}}`, String(varValue));
     }
@@ -42,15 +61,15 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     return text;
   }, [language]);
 
+  const value: LanguageContextType = {
+    language,
+    setLanguage,
+    dir: language === 'fa' ? 'rtl' : 'ltr',
+    t,
+  };
+
   return (
-    <LanguageContext.Provider
-      value={{
-        language,
-        setLanguage,
-        dir: language === 'fa' ? 'rtl' : 'ltr',
-        t,
-      }}
-    >
+    <LanguageContext.Provider value={value}>
       {children}
     </LanguageContext.Provider>
   );

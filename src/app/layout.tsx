@@ -5,16 +5,25 @@ import { cn } from '@/lib/utils';
 import { ptSans, vazirmatn } from '@/lib/fonts';
 import './globals.css';
 
+type Lang = 'en' | 'fa';
+
 export default function RootLayout({ children }: { children: ReactNode }) {
-  const theme = cookies().get('theme')?.value ?? 'light';
+  const themeCookie = cookies().get('theme')?.value;
+  // On the server, we can't know the system theme. So we default to 'light'
+  // and let the client-side provider handle the 'system' value.
+  const theme: 'light' | 'dark' = themeCookie === 'dark' ? 'dark' : 'light';
+  
+  const language = (cookies().get('language')?.value as Lang) || 'en';
+  const dir = language === 'fa' ? 'rtl' : 'ltr';
 
   return (
     <html
-      lang="fa"
+      lang={language}
+      dir={dir}
       className={cn(
         ptSans.variable,
         vazirmatn.variable,
-        theme === 'dark' && 'dark'
+        theme === 'dark' && 'dark' // Apply dark class on server if cookie is 'dark'
       )}
       suppressHydrationWarning
     >
@@ -22,7 +31,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         className="min-h-screen bg-background font-sans antialiased"
         suppressHydrationWarning
       >
-        <ClientShell theme={theme as 'light' | 'dark'}>
+        {/* Pass the server-determined theme and language to the client shell */}
+        <ClientShell theme={theme} language={language}>
           {children}
         </ClientShell>
       </body>
