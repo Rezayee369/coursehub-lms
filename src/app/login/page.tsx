@@ -30,17 +30,15 @@ export default function LoginPage() {
       await signInWithEmailAndPassword(auth, email, password);
       router.push("/dashboard");
     } catch (err: any) {
-      let description = t('login.toastErrorDescription'); // Default message
-      switch (err.code) {
-        case 'auth/user-not-found':
-        case 'auth/invalid-email':
-          description = t('login.toastErrorUserNotFound');
-          break;
-        case 'auth/wrong-password':
-        case 'auth/invalid-credential':
+      let description: string;
+      // Handle the most common user error with a friendly message
+      if (err.code === 'auth/invalid-credential') {
           description = t('login.toastErrorWrongPassword');
-          break;
+      } else {
+          // For all other errors, show the specific message from Firebase
+          description = err.message || t('login.toastErrorDescription');
       }
+      
       toast({
         variant: "destructive",
         title: t('login.toastErrorTitle'),
