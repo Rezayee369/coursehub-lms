@@ -26,7 +26,10 @@ export default async function RootLayout({
       className={cn(ptSans.variable, vazirmatn.variable, theme)}
       suppressHydrationWarning
     >
-      <body className="min-h-screen bg-background font-sans antialiased">
+      <body
+        className="min-h-screen bg-background font-sans antialiased"
+        suppressHydrationWarning
+      >
         <ClientShell theme={theme} language={language}>
           {children}
         </ClientShell>
