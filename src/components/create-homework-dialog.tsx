@@ -33,7 +33,8 @@ import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { cn } from '@/lib/utils';
 import { CalendarIcon } from 'lucide-react';
 import { Calendar } from './ui/calendar';
-import { format } from 'date-fns-jalali';
+import { format } from 'date-fns';
+import { faIR } from 'date-fns/locale';
 
 const formSchema = z.object({
   title: z.string().min(3, 'عنوان تکلیف باید حداقل 3 کاراکتر باشد.'),
@@ -70,6 +71,7 @@ export default function CreateHomeworkDialog({
     defaultValues: {
       title: '',
       description: '',
+      dueDate: undefined,
       attachment: undefined,
     },
   });
@@ -184,7 +186,7 @@ export default function CreateHomeworkDialog({
                           disabled={isSubmitting}
                         >
                           {field.value ? (
-                            format(field.value, "PPP")
+                            format(field.value, "PPP", { locale: faIR })
                           ) : (
                             <span>یک تاریخ انتخاب کنید</span>
                           )}
