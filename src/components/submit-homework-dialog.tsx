@@ -30,12 +30,16 @@ import { db } from '@/lib/firebase';
 import type { Homework } from '@/lib/types';
 import { useAuth } from '@/hooks/use-auth';
 import { useTranslation } from '@/providers/language-provider';
+import { Textarea } from './ui/textarea';
 
 const formSchemaFactory = (t: any) => z.object({
-  submissionFile: z
-    .instanceof(File)
-    .refine((file) => file?.size > 0, t('homework.submitDialog.validation.fileRequired')),
+  answerText: z.string().optional(),
+  submissionFile: z.instanceof(File).optional(),
+}).refine(data => !!data.answerText || !!data.submissionFile, {
+  message: t('homework.submitDialog.validation.oneRequired'),
+  path: ['answerText'],
 });
+
 
 interface SubmitHomeworkDialogProps {
   open: boolean;
@@ -62,6 +66,7 @@ export default function SubmitHomeworkDialog({
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
+      answerText: '',
       submissionFile: undefined,
     },
   });
@@ -80,50 +85,59 @@ export default function SubmitHomeworkDialog({
 
     setUploadProgress(0);
     const file = values.submissionFile;
+    const answerText = values.answerText;
     const folder = `courses/${courseId}/homeworkSubmissions/${user.uid}`;
-
-    try {
-      const formData = new FormData();
-      formData.append('file', file);
-      formData.append('folder', folder);
-      formData.append('upload_preset', process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET!);
-
-      const endpoint = `https://api.cloudinary.com/v1_1/${process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME}/auto/upload`;
-
-      const xhr = new XMLHttpRequest();
-      xhr.open('POST', endpoint, true);
-
-      xhr.upload.onprogress = function (e) {
-        if (e.lengthComputable) {
-          const progress = (e.loaded / e.total) * 100;
-          setUploadProgress(progress);
-        }
-      };
-
-      const uploadPromise = new Promise<{ secure_url: string; public_id: string; }>((resolve, reject) => {
-          xhr.onload = function () {
-              if (xhr.status === 200) {
-                  resolve(JSON.parse(xhr.responseText));
-              } else {
-                  reject(new Error(`Upload failed: ${xhr.statusText}`));
-              }
-          };
-          xhr.onerror = function () {
-              reject(new Error('Upload failed with a network error.'));
-          };
-          xhr.send(formData);
-      });
-        
-      const { secure_url, public_id } = await uploadPromise;
-
-      await addDoc(collection(db, 'homeworkSubmissions'), {
+    
+    const submissionData: any = {
         courseId,
         homeworkId: homework.id,
         studentId: user.uid,
-        fileUrl: secure_url,
-        publicId: public_id,
         submittedAt: serverTimestamp(),
-      });
+    };
+
+    if (answerText) {
+        submissionData.answerText = answerText;
+    }
+
+    try {
+      if (file) {
+        const formData = new FormData();
+        formData.append('file', file);
+        formData.append('folder', folder);
+        formData.append('upload_preset', process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET!);
+
+        const endpoint = `https://api.cloudinary.com/v1_1/${process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME}/auto/upload`;
+
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', endpoint, true);
+
+        xhr.upload.onprogress = function (e) {
+            if (e.lengthComputable) {
+            const progress = (e.loaded / e.total) * 100;
+            setUploadProgress(progress);
+            }
+        };
+
+        const uploadPromise = new Promise<{ secure_url: string; public_id: string; }>((resolve, reject) => {
+            xhr.onload = function () {
+                if (xhr.status === 200) {
+                    resolve(JSON.parse(xhr.responseText));
+                } else {
+                    reject(new Error(`Upload failed: ${xhr.statusText}`));
+                }
+            };
+            xhr.onerror = function () {
+                reject(new Error('Upload failed with a network error.'));
+            };
+            xhr.send(formData);
+        });
+            
+        const { secure_url, public_id } = await uploadPromise;
+        submissionData.fileUrl = secure_url;
+        submissionData.publicId = public_id;
+      }
+      
+      await addDoc(collection(db, 'homeworkSubmissions'), submissionData);
       toast({ title: t('toast.success'), description: t('homework.submitDialog.toast.success') });
       form.reset();
       onUploadSuccess();
@@ -145,7 +159,25 @@ export default function SubmitHomeworkDialog({
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+             <FormField
+                control={form.control}
+                name="answerText"
+                render={({ field }) => (
+                    <FormItem>
+                    <FormLabel>{t('homework.submitDialog.textAnswer')}</FormLabel>
+                    <FormControl>
+                        <Textarea placeholder={t('homework.submitDialog.textAnswerPlaceholder')} {...field} disabled={isSubmitting} rows={8} />
+                    </FormControl>
+                    <FormMessage />
+                    </FormItem>
+                )}
+                />
+            <div className="relative flex items-center">
+                <div className="flex-grow border-t border-muted"></div>
+                <span className="flex-shrink mx-4 text-xs text-muted-foreground uppercase">{t('homework.submitDialog.or')}</span>
+                <div className="flex-grow border-t border-muted"></div>
+            </div>
              <FormField
                 control={form.control}
                 name="submissionFile"

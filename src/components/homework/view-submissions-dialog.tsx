@@ -9,16 +9,15 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from '@/components/ui/accordion';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { useToast } from '@/hooks/use-toast';
 import { collection, query, where, getDocs, orderBy } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
@@ -27,6 +26,7 @@ import { Download, Sparkles, User } from 'lucide-react';
 import { format } from 'date-fns-jalali';
 import { useLanguage, useTranslation } from '@/providers/language-provider';
 import { provideHomeworkFeedback } from '@/ai/flows/provide-homework-feedback';
+import { suggestHomeworkScore, SuggestHomeworkScoreOutput } from '@/ai/flows/suggest-homework-score';
 
 interface ViewSubmissionsDialogProps {
   open: boolean;
@@ -45,6 +45,8 @@ export default function ViewSubmissionsDialog({
   const [loading, setLoading] = useState(true);
   const [generatingFeedback, setGeneratingFeedback] = useState(false);
   const [feedbackTemplate, setFeedbackTemplate] = useState('');
+  const [suggestedScore, setSuggestedScore] = useState<(SuggestHomeworkScoreOutput & { studentId: string }) | null>(null);
+  const [scoringStudentId, setScoringStudentId] = useState<string | null>(null);
   const { toast } = useToast();
   const { t, language } = useTranslation();
 
@@ -52,6 +54,8 @@ export default function ViewSubmissionsDialog({
     if (!open) {
       setSubmissions([]);
       setFeedbackTemplate('');
+      setSuggestedScore(null);
+      setScoringStudentId(null);
       setLoading(true);
       return;
     }
@@ -129,6 +133,28 @@ export default function ViewSubmissionsDialog({
     }
   };
 
+  const handleSuggestScore = async (submission: HomeworkSubmission) => {
+    if (!submission.answerText) return;
+    setScoringStudentId(submission.studentId);
+    setSuggestedScore(null);
+    try {
+      const result = await suggestHomeworkScore({
+        rubric: homework.description || homework.title,
+        studentAnswer: submission.answerText,
+        language: language.toUpperCase() as 'EN' | 'FA',
+      });
+      setSuggestedScore({ ...result, studentId: submission.studentId });
+    } catch (error) {
+      toast({
+        variant: 'destructive',
+        title: t('toast.error'),
+        description: t('viewSubmissionsDialog.toast.scoreError'),
+      });
+    } finally {
+      setScoringStudentId(null);
+    }
+  };
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-4xl">
@@ -177,44 +203,64 @@ export default function ViewSubmissionsDialog({
               <Skeleton className="h-10 w-full" />
             </div>
           ) : submissions.length > 0 ? (
-            <div className="max-h-[300px] overflow-auto rounded-md border">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>{t('viewSubmissionsDialog.studentHeader')}</TableHead>
-                    <TableHead>{t('viewSubmissionsDialog.submittedAtHeader')}</TableHead>
-                    <TableHead className="text-right">{t('viewSubmissionsDialog.actionHeader')}</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {submissions.map((sub) => (
-                    <TableRow key={sub.id}>
-                      <TableCell className="font-medium">
-                        <div className="flex items-center gap-2">
-                          <User className="h-4 w-4 text-muted-foreground" />
-                          <span>{sub.studentEmail}</span>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        {format(sub.submittedAt.toDate(), 'PPP p')}
-                      </TableCell>
-                      <TableCell className="text-right">
+            <Accordion type="single" collapsible className="w-full rounded-md border">
+              {submissions.map((sub) => (
+                <AccordionItem value={sub.id} key={sub.id} className="border-b last:border-b-0">
+                  <AccordionTrigger className="px-4 py-3 hover:no-underline">
+                    <div className="flex items-center gap-2 font-medium">
+                      <User className="h-4 w-4 text-muted-foreground" />
+                      <span>{sub.studentEmail}</span>
+                      <span className="text-xs text-muted-foreground">({format(sub.submittedAt.toDate(), 'PPP p')})</span>
+                    </div>
+                  </AccordionTrigger>
+                  <AccordionContent className="p-4 space-y-4 bg-muted/50 border-t">
+                    {sub.answerText && (
+                      <div className="space-y-2">
+                        <h4 className="font-semibold">{t('viewSubmissionsDialog.textSubmission')}</h4>
+                        <p className="text-sm whitespace-pre-wrap p-3 border rounded-md bg-background">{sub.answerText}</p>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => handleSuggestScore(sub)}
+                          disabled={scoringStudentId === sub.studentId}
+                        >
+                          <Sparkles className="mr-2 h-4 w-4" />
+                          {scoringStudentId === sub.studentId ? t('viewSubmissionsDialog.scoringButton') : t('viewSubmissionsDialog.scoreButton')}
+                        </Button>
+                        {suggestedScore && suggestedScore.studentId === sub.studentId && (
+                          <Alert className="mt-4 border-primary/50">
+                            <Sparkles className="h-4 w-4" />
+                            <AlertTitle>{t('viewSubmissionsDialog.suggestedScoreTitle')}</AlertTitle>
+                            <AlertDescription>
+                              <p className="font-bold text-lg">Score: {suggestedScore.score} / 100</p>
+                              <p className="text-sm mt-1">{suggestedScore.justification}</p>
+                            </AlertDescription>
+                          </Alert>
+                        )}
+                      </div>
+                    )}
+                    {sub.fileUrl && (
+                       <div className="space-y-2">
+                        <h4 className="font-semibold">{t('viewSubmissionsDialog.fileSubmission')}</h4>
                         <Button variant="outline" size="sm" asChild>
                           <a
                             href={sub.fileUrl}
                             target="_blank"
                             rel="noopener noreferrer"
                           >
-                            <Download className="ml-2 h-4 w-4" />
+                            <Download className="mr-2 h-4 w-4" />
                             {t('viewSubmissionsDialog.downloadButton')}
                           </a>
                         </Button>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
+                       </div>
+                    )}
+                    {!sub.answerText && !sub.fileUrl && (
+                        <p className="text-sm text-muted-foreground">{t('viewSubmissionsDialog.noContent')}</p>
+                    )}
+                  </AccordionContent>
+                </AccordionItem>
+              ))}
+            </Accordion>
           ) : (
             <div className="flex h-24 items-center justify-center rounded-md border border-dashed">
               <p className="text-muted-foreground">

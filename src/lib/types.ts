@@ -76,8 +76,9 @@ export interface HomeworkSubmission {
     homeworkId: string;
     studentId: string;
     courseId: string;
-    fileUrl: string;
-    publicId: string;
+    fileUrl?: string;
+    publicId?: string;
+    answerText?: string;
     submittedAt: Timestamp;
 }
 

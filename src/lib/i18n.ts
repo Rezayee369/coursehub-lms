@@ -381,6 +381,9 @@ export const translations: Translations = {
             title: 'Submit Homework',
             description: 'Upload your file for the assignment: {homeworkTitle}',
             file: 'Select your homework file',
+            textAnswer: 'Or, write your answer here',
+            textAnswerPlaceholder: 'Type your answer...',
+            or: 'OR',
             cancel: 'Cancel',
             submitButton: 'Submit & Finish',
             submittingButton: 'Submitting...',
@@ -393,6 +396,7 @@ export const translations: Translations = {
             },
             validation: {
                 fileRequired: 'A file is required.',
+                oneRequired: 'You must provide a text answer or upload a file.',
             }
         }
     },
@@ -403,17 +407,24 @@ export const translations: Translations = {
         generateButton: 'Generate Feedback Template',
         generatingButton: 'Generating...',
         aiHelperDescription: 'Generate a feedback template based on the homework requirements. You can copy and adapt it for individual students.',
-        submittedFilesTitle: 'Submitted Files',
+        submittedFilesTitle: 'Student Submissions',
         studentHeader: 'Student',
         submittedAtHeader: 'Submitted At',
         actionHeader: 'Action',
-        downloadButton: 'Download',
+        downloadButton: 'Download File',
         emptySubmissions: 'No submissions for this homework yet.',
         toast: {
             fetchError: 'Failed to fetch homework submissions.',
             generateSuccess: 'Feedback template generated successfully.',
             generateError: 'Failed to generate feedback with AI.',
+            scoreError: 'Failed to suggest a score with AI.',
         },
+        textSubmission: 'Text Submission',
+        fileSubmission: 'File Submission',
+        noContent: 'No content was submitted.',
+        scoreButton: 'Suggest Score',
+        scoringButton: 'Suggesting...',
+        suggestedScoreTitle: 'AI Score Suggestion'
     },
     attendance: {
         instructor: {
@@ -899,6 +910,9 @@ export const translations: Translations = {
             title: 'ارسال تکلیف',
             description: 'فایل خود را برای تکلیف «{homeworkTitle}» بارگذاری کنید.',
             file: 'انتخاب فایل تکلیف',
+            textAnswer: 'یا، پاسخ خود را اینجا بنویسید',
+            textAnswerPlaceholder: 'پاسخ خود را تایپ کنید...',
+            or: 'یا',
             cancel: 'انصراف',
             submitButton: 'ارسال و پایان',
             submittingButton: 'در حال ارسال...',
@@ -911,6 +925,7 @@ export const translations: Translations = {
             },
             validation: {
                 fileRequired: 'انتخاب فایل الزامی است.',
+                oneRequired: 'باید یک پاسخ متنی ارائه دهید یا یک فایل بارگذاری کنید.',
             }
         }
     },
@@ -921,17 +936,24 @@ export const translations: Translations = {
         generateButton: 'ایجاد قالب بازخورد',
         generatingButton: 'در حال ایجاد...',
         aiHelperDescription: 'یک قالب بازخورد بر اساس نیازمندی‌های تکلیف ایجاد کنید. می‌توانید آن را برای دانشجویان مختلف کپی و ویرایش کنید.',
-        submittedFilesTitle: 'فایل‌های ارسالی',
+        submittedFilesTitle: 'ارسال‌های دانشجویان',
         studentHeader: 'دانشجو',
         submittedAtHeader: 'زمان ارسال',
         actionHeader: 'عملیات',
-        downloadButton: 'دانلود',
+        downloadButton: 'دانلود فایل',
         emptySubmissions: 'هنوز هیچ ارسالی برای این تکلیف وجود ندارد.',
         toast: {
             fetchError: 'خطا در واکشی ارسال‌های تکلیف.',
             generateSuccess: 'قالب بازخورد با موفقیت ایجاد شد.',
             generateError: 'خطا در ایجاد بازخورد با هوش مصنوعی.',
+            scoreError: 'خطا در پیشنهاد نمره با هوش مصنوعی.',
         },
+        textSubmission: 'پاسخ متنی',
+        fileSubmission: 'فایل ارسالی',
+        noContent: 'محتوایی ارسال نشده است.',
+        scoreButton: 'پیشنهاد نمره',
+        scoringButton: 'در حال پیشنهاد...',
+        suggestedScoreTitle: 'نمره پیشنهادی هوش مصنوعی'
     },
     attendance: {
         instructor: {
