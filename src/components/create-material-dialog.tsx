@@ -22,11 +22,10 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { Progress } from './ui/progress';
-import { Label } from './ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
+import { useAuth } from '@/hooks/use-auth';
 import { useTranslation } from '@/providers/language-provider';
 
 const formSchemaFactory = (t: any) => z.object({
@@ -48,11 +47,11 @@ export default function CreateMaterialDialog({
   courseId,
   onUploadSuccess,
 }: CreateMaterialDialogProps) {
-  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const { toast } = useToast();
   const { t } = useTranslation();
+  const { user } = useAuth();
   const formSchema = formSchemaFactory(t);
-  const isSubmitting = uploadProgress !== null;
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -69,61 +68,58 @@ export default function CreateMaterialDialog({
   };
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
-    setUploadProgress(0);
+    if (!user) {
+        toast({
+            variant: 'destructive',
+            title: t('toast.error'),
+            description: t('instructorDashboard.toastCreateErrorAuth'),
+        });
+        return;
+    }
+    
+    setIsSubmitting(true);
     const file = values.file;
-    const folder = `courses/${courseId}/materials`;
 
     try {
-      const formData = new FormData();
-      formData.append('file', file);
-      formData.append('folder', folder);
-      formData.append('upload_preset', process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET!);
-      
-      const endpoint = `https://api.cloudinary.com/v1_1/${process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME}/auto/upload`;
-      
-      const uploadPromise = new Promise<{ secure_url: string; public_id: string; }>((resolve, reject) => {
-          const xhr = new XMLHttpRequest();
-          xhr.open('POST', endpoint, true);
+        const formData = new FormData();
+        formData.append("file", file);
+        formData.append("upload_preset", "lms-mvp"); // Hardcoded as per instructions
+        formData.append("folder", `courses/${courseId}/materials`);
 
-          xhr.upload.onprogress = function (e) {
-            if (e.lengthComputable) {
-              const progress = (e.loaded / e.total) * 100;
-              setUploadProgress(progress);
+        const res = await fetch(
+            "https://api.cloudinary.com/v1_1/dinkhjb2w/auto/upload", // Hardcoded as per instructions
+            {
+              method: "POST",
+              body: formData,
             }
-          };
+        );
 
-          xhr.onload = function () {
-              if (xhr.status === 200) {
-                  resolve(JSON.parse(xhr.responseText));
-              } else {
-                  reject(new Error(`Upload failed: ${xhr.statusText}`));
-              }
-          };
-          xhr.onerror = function () {
-              reject(new Error('Upload failed with a network error.'));
-          };
-          xhr.send(formData);
-      });
-        
-      const { secure_url, public_id } = await uploadPromise;
+        if (!res.ok) {
+            const errorData = await res.json();
+            throw new Error(errorData.error?.message || "Cloudinary upload failed");
+        }
 
-      const materialsPath = `courses/${courseId}/materials`;
-      await addDoc(collection(db, materialsPath), {
-        name: values.name,
-        url: secure_url,
-        publicId: public_id,
-        fileType: file.type,
-        createdAt: serverTimestamp(),
-      });
+        const data = await res.json();
 
-      toast({ title: t('toast.success'), description: t('learningMaterials.dialog.success') });
-      form.reset();
-      onUploadSuccess();
-      onOpenChange(false);
+        const materialsPath = `courses/${courseId}/materials`;
+        await addDoc(collection(db, materialsPath), {
+            name: values.name,
+            url: data.secure_url,
+            publicId: data.public_id,
+            fileType: file.type,
+            createdAt: serverTimestamp(),
+            uploadedBy: user.uid
+        });
+
+        toast({ title: t('toast.success'), description: t('learningMaterials.dialog.success') });
+        form.reset();
+        onUploadSuccess();
+        onOpenChange(false);
     } catch (error) {
-        toast({ variant: 'destructive', title: t('toast.error'), description: t('learningMaterials.dialog.uploadError') });
+        const errorMessage = error instanceof Error ? error.message : t('learningMaterials.dialog.uploadError');
+        toast({ variant: 'destructive', title: t('toast.error'), description: errorMessage });
     } finally {
-        setUploadProgress(null);
+        setIsSubmitting(false);
     }
   }
 
@@ -158,21 +154,12 @@ export default function CreateMaterialDialog({
                   <FormItem>
                     <FormLabel>{t('learningMaterials.dialog.file')}</FormLabel>
                     <FormControl>
-                        <Input type="file" onChange={(e) => handleFileChange(e, field)} disabled={isSubmitting} />
+                        <Input type="file" accept=".pdf,video/*" onChange={(e) => handleFileChange(e, field)} disabled={isSubmitting} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
               />
-
-              {isSubmitting && (
-                <div className="space-y-2">
-                    <Label>{t('learningMaterials.dialog.uploading')}</Label>
-                    <Progress value={uploadProgress} />
-                    <p className="text-sm text-muted-foreground text-center">{Math.round(uploadProgress ?? 0)}%</p>
-                </div>
-              )}
-
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={isSubmitting}>
                 {t('homework.dialog.cancel')}
