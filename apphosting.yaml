@@ -16,3 +16,18 @@ env:
 
   - variable: NEXT_PUBLIC_FIREBASE_APP_ID
     value: "1:1028427537889:web:18e7960f22d94f6ace86a0"
+  
+  - variable: NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME
+    value: "dinkhjb2w"
+
+  - variable: NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET
+    value: "lms-mvp"
+
+  - variable: CLOUDINARY_API_KEY
+    value: "your_api_key_here"
+
+  - variable: CLOUDINARY_API_SECRET
+    value: "your_api_secret_here"
+    
+  - variable: NEXT_PUBLIC_CLOUDINARY_API_KEY
+    value: "your_api_key_here"
