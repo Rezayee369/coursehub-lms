@@ -56,11 +56,13 @@ export default function AttendanceManager({ courseId, profile }: AttendanceManag
             try {
                 const attendanceQuery = query(
                   collection(db, 'courses', courseId, 'attendance'), 
-                  where('studentId', '==', profile.uid),
-                  orderBy('sessionDate', 'desc')
+                  where('studentId', '==', profile.uid)
                 );
                 const attendanceSnapshot = await getDocs(attendanceQuery);
                 const recordsList = attendanceSnapshot.docs.map(doc => ({id: doc.id, ...doc.data()}) as AttendanceRecord);
+                
+                recordsList.sort((a, b) => b.sessionDate.toDate().getTime() - a.sessionDate.toDate().getTime());
+
                 setStudentRecords(recordsList);
             } catch (error) {
                 console.error("Error fetching attendance:", error);
