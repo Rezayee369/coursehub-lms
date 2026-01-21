@@ -20,9 +20,10 @@ import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { useRouter, useParams } from 'next/navigation';
 import { useState } from 'react';
-import { PlusCircle, Trash2, ArrowLeft } from 'lucide-react';
+import { PlusCircle, Trash2, ArrowLeft, Sparkles } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 import { useTranslation } from '@/providers/language-provider';
+import { generateExamQuestions } from '@/ai/flows/generate-exam-questions';
 
 const questionSchemaFactory = (t: any) => z.object({
     id: z.string(),
@@ -39,12 +40,14 @@ const formSchemaFactory = (t: any) => z.object({
 
 
 export default function CreateExamPage() {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   const { toast } = useToast();
   const router = useRouter();
   const params = useParams();
   const courseId = params.id as string;
   const [isLoading, setIsLoading] = useState(false);
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [aiTopic, setAiTopic] = useState('');
 
   const formSchema = formSchemaFactory(t);
   type FormData = z.infer<typeof formSchema>;
@@ -54,7 +57,7 @@ export default function CreateExamPage() {
     defaultValues: {
       title: '',
       duration: 30,
-      questions: [{ id: 'q1', text: '', options: ['', ''], correctAnswerIndex: -1 }],
+      questions: [],
     },
   });
 
@@ -87,6 +90,39 @@ export default function CreateExamPage() {
       setIsLoading(false);
     }
   }
+
+  const handleGenerateQuestions = async () => {
+      if (!aiTopic.trim()) {
+          toast({ variant: 'destructive', title: t('toast.error'), description: 'Please enter a topic for the AI.' });
+          return;
+      }
+      setIsGenerating(true);
+      try {
+          const result = await generateExamQuestions({
+              topic: aiTopic,
+              language: language.toUpperCase() as 'EN' | 'FA',
+          });
+
+          if (result.mcq && result.mcq.length > 0) {
+              const newQuestions = result.mcq.map((q, i) => ({
+                  id: `ai-q${Date.now()}-${i}`,
+                  text: q.question,
+                  options: q.options,
+                  correctAnswerIndex: q.correctIndex,
+              }));
+              append(newQuestions);
+              toast({ title: t('toast.success'), description: `${result.mcq.length} multiple-choice questions have been added.` });
+          } else {
+              toast({ title: t('toast.error'), description: 'The AI could not generate questions for this topic.' });
+          }
+
+      } catch (error) {
+          toast({ variant: 'destructive', title: t('toast.error'), description: 'Failed to generate questions. Please try again.' });
+          console.error("AI Generation Error:", error);
+      } finally {
+          setIsGenerating(false);
+      }
+  };
 
   return (
     <div className="p-4 md:p-6 lg:p-8 max-w-4xl mx-auto">
@@ -133,11 +169,34 @@ export default function CreateExamPage() {
             />
           </div>
 
+          <Separator />
+          
+          <div className="space-y-4 p-6 border rounded-lg bg-muted/50">
+            <h3 className="text-xl font-semibold flex items-center gap-2"><Sparkles className="text-primary"/> Generate Questions with AI</h3>
+            <p className="text-sm text-muted-foreground">Enter a topic and let AI generate multiple-choice questions for your exam.</p>
+            <Textarea 
+                placeholder="e.g., 'The basics of React Hooks' or 'The history of the Renaissance'" 
+                value={aiTopic}
+                onChange={(e) => setAiTopic(e.target.value)}
+                disabled={isGenerating}
+            />
+            <Button type="button" onClick={handleGenerateQuestions} disabled={isGenerating}>
+                {isGenerating ? 'Generating...' : 'Generate Questions'}
+            </Button>
+          </div>
 
           <Separator />
 
           <div>
             <h2 className="text-2xl font-semibold mb-6">{t('createExamPage.questions')}</h2>
+            
+            {fields.length === 0 && (
+                <div className="text-center text-muted-foreground py-8">
+                    <p>No questions added yet.</p>
+                    <p className="text-sm">Add questions manually below or use the AI generator above.</p>
+                </div>
+            )}
+
             {fields.map((field, index) => (
                 <div key={field.id} className="p-6 border rounded-lg mb-6 relative">
                     <FormLabel className="mb-4 block text-base">{t('createExamPage.question')} {index + 1}</FormLabel>
@@ -163,12 +222,12 @@ export default function CreateExamPage() {
                                 <FormControl>
                                 <RadioGroup
                                     onValueChange={radioField.onChange}
-                                    defaultValue={radioField.value.toString()}
+                                    defaultValue={radioField.value?.toString()}
                                     className="space-y-2"
                                     dir="ltr"
                                     disabled={isLoading}
                                 >
-                                    {form.getValues(`questions.${index}.options`).map((_, optionIndex) => (
+                                    {form.getValues(`questions.${index}.options`)?.map((_, optionIndex) => (
                                         <FormField
                                             key={`${field.id}-option-${optionIndex}`}
                                             control={form.control}
@@ -215,7 +274,7 @@ export default function CreateExamPage() {
           <Separator />
           
           <div className="flex justify-end">
-            <Button type="submit" size="lg" disabled={isLoading}>
+            <Button type="submit" size="lg" disabled={isLoading || fields.length === 0}>
                 {isLoading ? t('createExamPage.saving') : t('createExamPage.save')}
             </Button>
           </div>
