@@ -154,6 +154,15 @@ export const translations: Translations = {
             create: 'Create Course',
             creating: 'Creating Course...',
             uploading: 'Uploading...',
+            generateDescriptionTitle: 'Generate Description with AI',
+            generateDescriptionSubtitle: 'Enter some keywords or a brief outline about your course content, and let AI write a description for you.',
+            generateDescriptionPlaceholder: 'e.g., "Covers React hooks like useState, useEffect. Also includes state management with Context API and building a small project."',
+            generating: 'Generating...',
+            generate: 'Generate Description',
+            toast: {
+                descriptionGenerated: 'AI has generated a new description.',
+                descriptionGenerationFailed: 'Failed to generate description. Please try again.',
+            },
             validation: {
               title: 'Title must be at least 5 characters.',
               description: 'Description must be at least 20 characters.',
@@ -161,6 +170,7 @@ export const translations: Translations = {
               level: 'Level is required.',
               coverImage: 'Cover image is required.',
               imageType: '.jpg, .jpeg, .png and .webp files are accepted.',
+              aiPrompt: 'Please enter some content for the AI to summarize.',
             }
         },
         toastCreateSuccessTitle: "Course Created",
@@ -693,6 +703,15 @@ export const translations: Translations = {
             create: 'ایجاد دوره',
             creating: 'در حال ایجاد...',
             uploading: 'در حال بارگذاری...',
+            generateDescriptionTitle: 'ایجاد توضیحات با هوش مصنوعی',
+            generateDescriptionSubtitle: 'چند کلمه کلیدی یا خلاصه‌ای از محتوای دوره خود وارد کنید تا هوش مصنوعی توضیحات آن را برای شما بنویسد.',
+            generateDescriptionPlaceholder: 'مثلا: «شامل هوک‌های ری‌اکت مانند useState و useEffect. همچنین مدیریت وضعیت با Context API و ساخت یک پروژه کوچک.»',
+            generating: 'در حال ایجاد...',
+            generate: 'ایجاد توضیحات',
+            toast: {
+                descriptionGenerated: 'توضیحات جدید توسط هوش مصنوعی ایجاد شد.',
+                descriptionGenerationFailed: 'ایجاد توضیحات ناموفق بود. لطفاً دوباره تلاش کنید.',
+            },
             validation: {
               title: 'عنوان باید حداقل 5 کاراکتر باشد.',
               description: 'توضیحات باید حداقل 20 کاراکتر باشد.',
@@ -700,6 +719,7 @@ export const translations: Translations = {
               level: 'سطح الزامی است.',
               coverImage: 'تصویر کاور الزامی است.',
               imageType: 'فایل‌های .jpg, .jpeg, .png و .webp پذیرفته می‌شوند.',
+              aiPrompt: 'لطفاً برای خلاصه‌سازی توسط هوش مصنوعی، محتوایی وارد کنید.',
             }
         },
         toastCreateSuccessTitle: "دوره ایجاد شد",

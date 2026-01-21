@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -26,7 +26,7 @@ import { Textarea } from '@/components/ui/textarea';
 import type { Course } from '@/lib/types';
 import { Progress } from './ui/progress';
 import { Label } from '@/components/ui/label';
-import { useLanguage } from '@/providers/language-provider';
+import { useLanguage, useTranslation } from '@/providers/language-provider';
 import {
   Select,
   SelectContent,
@@ -34,6 +34,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { generateCourseDescription } from '@/ai/flows/generate-course-description';
+import { useToast } from '@/hooks/use-toast';
+import { Sparkles } from 'lucide-react';
 
 const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
 
@@ -71,8 +74,12 @@ export default function EditCourseDialog({
   uploadProgress,
 }: EditCourseDialogProps) {
   const { t, language } = useLanguage();
+  const { toast } = useToast();
   const formSchema = formSchemaFactory(t);
   const isSubmitting = uploadProgress !== null;
+
+  const [aiPrompt, setAiPrompt] = useState('');
+  const [isGenerating, setIsGenerating] = useState(false);
 
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
@@ -103,6 +110,37 @@ export default function EditCourseDialog({
       field.onChange(files[0]);
     } else {
       field.onChange(undefined);
+    }
+  };
+
+  const handleGenerateDescription = async () => {
+    if (!aiPrompt.trim()) {
+      toast({
+        variant: 'destructive',
+        title: t('toast.error'),
+        description: t('instructorDashboard.createCourseDialog.validation.aiPrompt'),
+      });
+      return;
+    }
+    setIsGenerating(true);
+    try {
+      const result = await generateCourseDescription({
+        courseContent: aiPrompt,
+        language: language.toUpperCase() as 'FA' | 'EN',
+      });
+      form.setValue('description', result.description, { shouldValidate: true });
+      toast({
+        title: t('toast.success'),
+        description: t('instructorDashboard.createCourseDialog.toast.descriptionGenerated'),
+      });
+    } catch (error) {
+      toast({
+        variant: 'destructive',
+        title: t('toast.error'),
+        description: t('instructorDashboard.createCourseDialog.toast.descriptionGenerationFailed'),
+      });
+    } finally {
+      setIsGenerating(false);
     }
   };
 
@@ -150,6 +188,34 @@ export default function EditCourseDialog({
                 </FormItem>
               )}
             />
+
+            <div className="space-y-4 rounded-lg border p-4 bg-muted/50">
+              <div className="flex items-center justify-between">
+                <FormLabel className="flex items-center gap-2 font-semibold">
+                  <Sparkles className="h-5 w-5 text-primary" />
+                  {t('instructorDashboard.createCourseDialog.generateDescriptionTitle')}
+                </FormLabel>
+              </div>
+              <p className="text-sm text-muted-foreground">
+                {t('instructorDashboard.createCourseDialog.generateDescriptionSubtitle')}
+              </p>
+              <Textarea
+                placeholder={t('instructorDashboard.createCourseDialog.generateDescriptionPlaceholder')}
+                value={aiPrompt}
+                onChange={(e) => setAiPrompt(e.target.value)}
+                disabled={isGenerating || isSubmitting}
+                rows={3}
+              />
+              <Button
+                type="button"
+                onClick={handleGenerateDescription}
+                disabled={isGenerating || isSubmitting}
+                size="sm"
+              >
+                {isGenerating ? t('instructorDashboard.createCourseDialog.generating') : t('instructorDashboard.createCourseDialog.generate')}
+              </Button>
+            </div>
+            
             <FormField
               control={form.control}
               name="description"
