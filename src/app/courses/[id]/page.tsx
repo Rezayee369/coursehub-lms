@@ -112,11 +112,11 @@ export default function CoursePage() {
             if (data.coverImage) {
                 const formData = new FormData();
                 formData.append('file', data.coverImage);
-                formData.append('upload_preset', 'lms-mvp');
-                formData.append('folder', `courses/covers`);
+                formData.append('upload_preset', process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET!);
+                formData.append('folder', `courses/${courseId}/cover`);
 
                 const res = await fetch(
-                    `https://api.cloudinary.com/v1_1/dinkhjb2w/auto/upload`,
+                    `https://api.cloudinary.com/v1_1/${process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME}/auto/upload`,
                     {
                       method: 'POST',
                       body: formData,

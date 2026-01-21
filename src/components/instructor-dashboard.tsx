@@ -70,13 +70,17 @@ export default function InstructorDashboard() {
     setIsSubmitting(true);
 
     try {
+      // Generate a course ID client-side to use in the folder path
+      const courseDocRef = doc(collection(db, 'courses'));
+      const courseId = courseDocRef.id;
+
       const formData = new FormData();
       formData.append("file", data.coverImage);
-      formData.append("upload_preset", "lms-mvp");
-      formData.append("folder", "courses/covers");
+      formData.append("upload_preset", process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET!);
+      formData.append("folder", `courses/${courseId}/cover`);
 
       const res = await fetch(
-        "https://api.cloudinary.com/v1_1/dinkhjb2w/auto/upload",
+        `https://api.cloudinary.com/v1_1/${process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME}/auto/upload`,
         {
           method: "POST",
           body: formData,
@@ -90,8 +94,6 @@ export default function InstructorDashboard() {
 
       const uploadData = await res.json();
       
-      const courseDocRef = doc(collection(db, 'courses'));
-
       await setDoc(courseDocRef, {
         title: data.title,
         description: data.description,
