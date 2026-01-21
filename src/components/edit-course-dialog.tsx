@@ -198,138 +198,27 @@ export default function EditCourseDialog({
 
   return (
     <Dialog open={open} onOpenChange={(isOpen) => { if (!isSubmitting) onOpenChange(isOpen); }}>
-      <DialogContent className="sm:max-w-[480px]">
+      <DialogContent className="sm:max-w-[480px] flex flex-col max-h-[90dvh]">
         <DialogHeader>
           <DialogTitle className="text-2xl">{t('editCourseDialog.title')}</DialogTitle>
           <DialogDescription>
             {t('editCourseDialog.description')}
           </DialogDescription>
         </DialogHeader>
-        <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-            <FormField
-              control={form.control}
-              name="title"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{t('instructorDashboard.createCourseDialog.courseTitle')}</FormLabel>
-                  <FormControl>
-                    <Input 
-                      placeholder={t('instructorDashboard.createCourseDialog.courseTitlePlaceholder')} 
-                      {...field} 
-                      value={field.value || ''} 
-                      disabled={isSubmitting} 
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <div className="space-y-4 rounded-lg border p-4 bg-muted/50">
-              <div className="flex items-center justify-between">
-                <FormLabel className="flex items-center gap-2 font-semibold">
-                  <Sparkles className="h-5 w-5 text-primary" />
-                  {t('instructorDashboard.createCourseDialog.generateDescriptionTitle')}
-                </FormLabel>
-              </div>
-              <p className="text-sm text-muted-foreground">
-                {t('instructorDashboard.createCourseDialog.generateDescriptionSubtitle')}
-              </p>
-              <Textarea
-                placeholder={t('instructorDashboard.createCourseDialog.generateDescriptionPlaceholder')}
-                value={aiPrompt}
-                onChange={(e) => setAiPrompt(e.target.value)}
-                disabled={isGenerating || isSubmitting}
-                rows={3}
-              />
-              <Button
-                type="button"
-                onClick={handleGenerateDescription}
-                disabled={isGenerating || isSubmitting}
-                size="sm"
-              >
-                {isGenerating ? t('instructorDashboard.createCourseDialog.generating') : t('instructorDashboard.createCourseDialog.generate')}
-              </Button>
-
-              <Separator className="my-4" />
-
-              <FormLabel className="flex items-center gap-2 font-semibold">
-                  <Sparkles className="h-5 w-5 text-primary" />
-                  {t('instructorDashboard.createCourseDialog.rewriteDescriptionTitle')}
-              </FormLabel>
-              <p className="text-sm text-muted-foreground">
-                  {t('instructorDashboard.createCourseDialog.rewriteDescriptionSubtitle')}
-              </p>
-              <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                      <Label htmlFor="edit-rewrite-style">{t('instructorDashboard.createCourseDialog.styleLabel')}</Label>
-                      <Select onValueChange={(v) => setRewriteStyle(v as any)} defaultValue={rewriteStyle} disabled={isRewriting || isSubmitting || isGenerating}>
-                          <SelectTrigger id="edit-rewrite-style">
-                              <SelectValue placeholder={t('instructorDashboard.createCourseDialog.selectStyle')} />
-                          </SelectTrigger>
-                          <SelectContent>
-                              <SelectItem value="Simple">{t('instructorDashboard.createCourseDialog.styles.Simple')}</SelectItem>
-                              <SelectItem value="Academic">{t('instructorDashboard.createCourseDialog.styles.Academic')}</SelectItem>
-                              <SelectItem value="Professional">{t('instructorDashboard.createCourseDialog.styles.Professional')}</SelectItem>
-                          </SelectContent>
-                      </Select>
-                  </div>
-                  <div className="space-y-2">
-                      <Label htmlFor="edit-rewrite-audience">{t('instructorDashboard.createCourseDialog.audienceLabel')}</Label>
-                      <Select onValueChange={(v) => setRewriteAudience(v as any)} defaultValue={rewriteAudience} disabled={isRewriting || isSubmitting || isGenerating}>
-                          <SelectTrigger id="edit-rewrite-audience">
-                              <SelectValue placeholder={t('instructorDashboard.createCourseDialog.selectAudience')} />
-                          </SelectTrigger>
-                          <SelectContent>
-                              <SelectItem value="Beginner">{t('levels.Beginner')}</SelectItem>
-                              <SelectItem value="Intermediate">{t('levels.Intermediate')}</SelectItem>
-                              <SelectItem value="Advanced">{t('levels.Advanced')}</SelectItem>
-                          </SelectContent>
-                      </Select>
-                  </div>
-              </div>
-              <Button
-                  type="button"
-                  onClick={handleRewriteDescription}
-                  disabled={isRewriting || isSubmitting || isGenerating}
-                  size="sm"
-              >
-                  {isRewriting ? t('instructorDashboard.createCourseDialog.rewriting') : t('instructorDashboard.createCourseDialog.rewrite')}
-              </Button>
-            </div>
-            
-            <FormField
-              control={form.control}
-              name="description"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{t('instructorDashboard.createCourseDialog.courseDescription')}</FormLabel>
-                  <FormControl>
-                    <Textarea
-                      placeholder={t('instructorDashboard.createCourseDialog.courseDescriptionPlaceholder')}
-                      className="min-h-[120px]"
-                      {...field}
-                      value={field.value || ''}
-                      disabled={isSubmitting}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <div className="grid grid-cols-2 gap-4">
+        <div className="overflow-y-auto pr-1">
+          <Form {...form}>
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 pr-5">
               <FormField
                 control={form.control}
-                name="category"
+                name="title"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>{t('instructorDashboard.createCourseDialog.courseCategory')}</FormLabel>
+                    <FormLabel>{t('instructorDashboard.createCourseDialog.courseTitle')}</FormLabel>
                     <FormControl>
                       <Input 
-                        placeholder={t('instructorDashboard.createCourseDialog.courseCategoryPlaceholder')} 
+                        placeholder={t('instructorDashboard.createCourseDialog.courseTitlePlaceholder')} 
                         {...field} 
-                        value={field.value || ''}
+                        value={field.value || ''} 
                         disabled={isSubmitting} 
                       />
                     </FormControl>
@@ -337,69 +226,182 @@ export default function EditCourseDialog({
                   </FormItem>
                 )}
               />
+
+              <div className="space-y-4 rounded-lg border p-4 bg-muted/50">
+                <div className="flex items-center justify-between">
+                  <FormLabel className="flex items-center gap-2 font-semibold">
+                    <Sparkles className="h-5 w-5 text-primary" />
+                    {t('instructorDashboard.createCourseDialog.generateDescriptionTitle')}
+                  </FormLabel>
+                </div>
+                <p className="text-sm text-muted-foreground">
+                  {t('instructorDashboard.createCourseDialog.generateDescriptionSubtitle')}
+                </p>
+                <Textarea
+                  placeholder={t('instructorDashboard.createCourseDialog.generateDescriptionPlaceholder')}
+                  value={aiPrompt}
+                  onChange={(e) => setAiPrompt(e.target.value)}
+                  disabled={isGenerating || isSubmitting}
+                  rows={3}
+                />
+                <Button
+                  type="button"
+                  onClick={handleGenerateDescription}
+                  disabled={isGenerating || isSubmitting}
+                  size="sm"
+                >
+                  {isGenerating ? t('instructorDashboard.createCourseDialog.generating') : t('instructorDashboard.createCourseDialog.generate')}
+                </Button>
+
+                <Separator className="my-4" />
+
+                <FormLabel className="flex items-center gap-2 font-semibold">
+                    <Sparkles className="h-5 w-5 text-primary" />
+                    {t('instructorDashboard.createCourseDialog.rewriteDescriptionTitle')}
+                </FormLabel>
+                <p className="text-sm text-muted-foreground">
+                    {t('instructorDashboard.createCourseDialog.rewriteDescriptionSubtitle')}
+                </p>
+                <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                        <Label htmlFor="edit-rewrite-style">{t('instructorDashboard.createCourseDialog.styleLabel')}</Label>
+                        <Select onValueChange={(v) => setRewriteStyle(v as any)} defaultValue={rewriteStyle} disabled={isRewriting || isSubmitting || isGenerating}>
+                            <SelectTrigger id="edit-rewrite-style">
+                                <SelectValue placeholder={t('instructorDashboard.createCourseDialog.selectStyle')} />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="Simple">{t('instructorDashboard.createCourseDialog.styles.Simple')}</SelectItem>
+                                <SelectItem value="Academic">{t('instructorDashboard.createCourseDialog.styles.Academic')}</SelectItem>
+                                <SelectItem value="Professional">{t('instructorDashboard.createCourseDialog.styles.Professional')}</SelectItem>
+                            </SelectContent>
+                        </Select>
+                    </div>
+                    <div className="space-y-2">
+                        <Label htmlFor="edit-rewrite-audience">{t('instructorDashboard.createCourseDialog.audienceLabel')}</Label>
+                        <Select onValueChange={(v) => setRewriteAudience(v as any)} defaultValue={rewriteAudience} disabled={isRewriting || isSubmitting || isGenerating}>
+                            <SelectTrigger id="edit-rewrite-audience">
+                                <SelectValue placeholder={t('instructorDashboard.createCourseDialog.selectAudience')} />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="Beginner">{t('levels.Beginner')}</SelectItem>
+                                <SelectItem value="Intermediate">{t('levels.Intermediate')}</SelectItem>
+                                <SelectItem value="Advanced">{t('levels.Advanced')}</SelectItem>
+                            </SelectContent>
+                        </Select>
+                    </div>
+                </div>
+                <Button
+                    type="button"
+                    onClick={handleRewriteDescription}
+                    disabled={isRewriting || isSubmitting || isGenerating}
+                    size="sm"
+                >
+                    {isRewriting ? t('instructorDashboard.createCourseDialog.rewriting') : t('instructorDashboard.createCourseDialog.rewrite')}
+                </Button>
+              </div>
+              
               <FormField
                 control={form.control}
-                name="level"
+                name="description"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>{t('instructorDashboard.createCourseDialog.courseLevel')}</FormLabel>
-                    <Select 
-                      onValueChange={field.onChange} 
-                      value={field.value || 'Beginner'} 
-                      disabled={isSubmitting} 
-                      dir={language === 'fa' ? 'rtl' : 'ltr'}
-                    >
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder={t('instructorDashboard.createCourseDialog.selectLevel')} />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="Beginner">{t('levels.Beginner')}</SelectItem>
-                        <SelectItem value="Intermediate">{t('levels.Intermediate')}</SelectItem>
-                        <SelectItem value="Advanced">{t('levels.Advanced')}</SelectItem>
-                      </SelectContent>
-                    </Select>
+                    <FormLabel>{t('instructorDashboard.createCourseDialog.courseDescription')}</FormLabel>
+                    <FormControl>
+                      <Textarea
+                        placeholder={t('instructorDashboard.createCourseDialog.courseDescriptionPlaceholder')}
+                        className="min-h-[120px]"
+                        {...field}
+                        value={field.value || ''}
+                        disabled={isSubmitting}
+                      />
+                    </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
               />
-            </div>
-            <FormField
-              control={form.control}
-              name="coverImage"
-              render={({ field: { value, onChange, ...field } }) => (
-                <FormItem>
-                  <FormLabel>{t('editCourseDialog.newCoverImage')}</FormLabel>
-                  <FormControl>
-                    <Input 
-                      type="file" 
-                      accept="image/*" 
-                      onChange={(e) => handleFileChange(e, { onChange })} 
-                      disabled={isSubmitting}
-                      {...field}
-                    />
-                  </FormControl>
-                  {value && (
-                    <p className="text-sm text-muted-foreground">
-                      {value.name}
-                    </p>
+              <div className="grid grid-cols-2 gap-4">
+                <FormField
+                  control={form.control}
+                  name="category"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>{t('instructorDashboard.createCourseDialog.courseCategory')}</FormLabel>
+                      <FormControl>
+                        <Input 
+                          placeholder={t('instructorDashboard.createCourseDialog.courseCategoryPlaceholder')} 
+                          {...field} 
+                          value={field.value || ''}
+                          disabled={isSubmitting} 
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
                   )}
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+                />
+                <FormField
+                  control={form.control}
+                  name="level"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>{t('instructorDashboard.createCourseDialog.courseLevel')}</FormLabel>
+                      <Select 
+                        onValueChange={field.onChange} 
+                        value={field.value || 'Beginner'} 
+                        disabled={isSubmitting} 
+                        dir={language === 'fa' ? 'rtl' : 'ltr'}
+                      >
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder={t('instructorDashboard.createCourseDialog.selectLevel')} />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value="Beginner">{t('levels.Beginner')}</SelectItem>
+                          <SelectItem value="Intermediate">{t('levels.Intermediate')}</SelectItem>
+                          <SelectItem value="Advanced">{t('levels.Advanced')}</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+              <FormField
+                control={form.control}
+                name="coverImage"
+                render={({ field: { value, onChange, ...field } }) => (
+                  <FormItem>
+                    <FormLabel>{t('editCourseDialog.newCoverImage')}</FormLabel>
+                    <FormControl>
+                      <Input 
+                        type="file" 
+                        accept="image/*" 
+                        onChange={(e) => handleFileChange(e, { onChange })} 
+                        disabled={isSubmitting}
+                        {...field}
+                      />
+                    </FormControl>
+                    {value && (
+                      <p className="text-sm text-muted-foreground">
+                        {value.name}
+                      </p>
+                    )}
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
 
-            <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={isSubmitting}>
-                {t('instructorDashboard.createCourseDialog.cancel')}
-              </Button>
-              <Button type="submit" disabled={isSubmitting}>
-                {isSubmitting ? t('editCourseDialog.saving') : t('editCourseDialog.save')}
-              </Button>
-            </DialogFooter>
-          </form>
-        </Form>
+              <DialogFooter>
+                <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={isSubmitting}>
+                  {t('instructorDashboard.createCourseDialog.cancel')}
+                </Button>
+                <Button type="submit" disabled={isSubmitting}>
+                  {isSubmitting ? t('editCourseDialog.saving') : t('editCourseDialog.save')}
+                </Button>
+              </DialogFooter>
+            </form>
+          </Form>
+        </div>
       </DialogContent>
     </Dialog>
   );
