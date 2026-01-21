@@ -23,7 +23,6 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { Progress } from './ui/progress';
 import { Label } from './ui/label';
 import { useLanguage } from '@/providers/language-provider';
 import {
@@ -63,19 +62,19 @@ interface CreateCourseDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onCreate: (data: FormData) => Promise<void>;
-  uploadProgress: number | null;
+  isSubmitting: boolean;
 }
 
 export default function CreateCourseDialog({
   open,
   onOpenChange,
   onCreate,
-  uploadProgress,
+  isSubmitting,
 }: CreateCourseDialogProps) {
   const { t, language } = useLanguage();
   const { toast } = useToast();
+  
   const formSchema = formSchemaFactory(t);
-  const isSubmitting = uploadProgress !== null;
 
   const [aiPrompt, setAiPrompt] = useState('');
   const [isGenerating, setIsGenerating] = useState(false);
@@ -338,14 +337,6 @@ export default function CreateCourseDialog({
                   </FormItem>
                 )}
               />
-
-              {isSubmitting && (
-                <div className="space-y-2">
-                    <Label>{t('instructorDashboard.createCourseDialog.uploading')}</Label>
-                    <Progress value={uploadProgress} />
-                    <p className="text-sm text-muted-foreground text-center">{Math.round(uploadProgress ?? 0)}%</p>
-                </div>
-              )}
 
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={isSubmitting}>

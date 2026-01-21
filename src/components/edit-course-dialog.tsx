@@ -24,7 +24,6 @@ import {
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import type { Course } from '@/lib/types';
-import { Progress } from './ui/progress';
 import { Label } from '@/components/ui/label';
 import { useLanguage } from '@/providers/language-provider';
 import {
@@ -65,7 +64,7 @@ interface EditCourseDialogProps {
   onOpenChange: (open: boolean) => void;
   onUpdate: (data: Partial<FormData>) => Promise<void>;
   course: Course;
-  uploadProgress: number | null;
+  isSubmitting: boolean;
 }
 
 export default function EditCourseDialog({
@@ -73,12 +72,11 @@ export default function EditCourseDialog({
   onOpenChange,
   onUpdate,
   course,
-  uploadProgress,
+  isSubmitting,
 }: EditCourseDialogProps) {
   const { t, language } = useLanguage();
   const { toast } = useToast();
   const formSchema = formSchemaFactory(t);
-  const isSubmitting = uploadProgress !== null;
 
   const [aiPrompt, setAiPrompt] = useState('');
   const [isGenerating, setIsGenerating] = useState(false);
@@ -391,14 +389,6 @@ export default function EditCourseDialog({
                 </FormItem>
               )}
             />
-            
-            {isSubmitting && (
-              <div className="space-y-2">
-                <Label>{t('editCourseDialog.uploading')}</Label>
-                <Progress value={uploadProgress || 0} />
-                <p className="text-sm text-muted-foreground text-center">{Math.round(uploadProgress || 0)}%</p>
-              </div>
-            )}
 
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={isSubmitting}>

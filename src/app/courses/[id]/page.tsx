@@ -20,7 +20,7 @@ import LearningMaterialsManager from '@/components/learning-materials-manager';
 import ExamsManager from '@/components/exams-manager';
 import HomeworkManager from '@/components/homework-manager';
 import AttendanceManager from '@/components/attendance-manager';
-import { deleteCloudinaryResource, getCloudinarySignature } from '@/app/actions/cloudinary';
+import { deleteCloudinaryResource } from '@/app/actions/cloudinary';
 import DeleteCourseButton from '@/components/course/delete-course-button';
 
 export default function CoursePage() {
@@ -35,7 +35,7 @@ export default function CoursePage() {
     const [isEnrolled, setIsEnrolled] = useState(false);
     const [enrollmentLoading, setEnrollmentLoading] = useState(false);
     const [showEditDialog, setShowEditDialog] = useState(false);
-    const [uploadProgress, setUploadProgress] = useState<number | null>(null);
+    const [isUpdating, setIsUpdating] = useState(false);
 
     const courseId = params.id as string;
     const isInstructor = profile?.role === 'instructor' && course?.instructorId === user?.uid;
@@ -101,6 +101,7 @@ export default function CoursePage() {
     const handleUpdateCourse = async (data: Partial<{ title: string; description: string; category: string; level: 'Beginner' | 'Intermediate' | 'Advanced'; coverImage: File; }>) => {
         if (!course) return;
         
+        setIsUpdating(true);
         try {
             const dataToUpdate: any = {};
             if (data.title) dataToUpdate.title = data.title;
@@ -109,56 +110,25 @@ export default function CoursePage() {
             if (data.level) dataToUpdate.level = data.level;
 
             if (data.coverImage) {
-                setUploadProgress(0);
-                const folder = `courses/${course.id}`;
-                
-                const { timestamp, signature } = await getCloudinarySignature(folder);
-                
-                if (!process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME || !process.env.NEXT_PUBLIC_CLOUDINARY_API_KEY) {
-                    throw new Error('Cloudinary public configuration is missing.');
-                }
-                
                 const formData = new FormData();
                 formData.append('file', data.coverImage);
-                formData.append('folder', folder);
-                formData.append('timestamp', timestamp.toString());
-                formData.append('signature', signature);
-                formData.append('api_key', process.env.NEXT_PUBLIC_CLOUDINARY_API_KEY);
+                formData.append('upload_preset', 'lms-mvp');
+                formData.append('folder', `courses/covers`);
+
+                const res = await fetch(
+                    `https://api.cloudinary.com/v1_1/dinkhjb2w/auto/upload`,
+                    {
+                      method: 'POST',
+                      body: formData,
+                    }
+                );
+
+                if (!res.ok) {
+                    const errorData = await res.json();
+                    throw new Error(errorData.error?.message || 'Cloudinary upload failed');
+                }
                 
-                const endpoint = `https://api.cloudinary.com/v1_1/${process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME}/auto/upload`;
-
-                const uploadResult = await new Promise<{ secure_url: string; public_id: string }>((resolve, reject) => {
-                    const xhr = new XMLHttpRequest();
-                    xhr.open('POST', endpoint);
-                    
-                    xhr.upload.addEventListener('progress', (e) => {
-                        if (e.lengthComputable) {
-                            const percentComplete = (e.loaded / e.total) * 100;
-                            setUploadProgress(Math.round(percentComplete));
-                        }
-                    });
-
-                    xhr.addEventListener('load', () => {
-                        if (xhr.status >= 200 && xhr.status < 300) {
-                            try {
-                                resolve(JSON.parse(xhr.responseText));
-                            } catch (error) {
-                                reject(new Error('Failed to parse Cloudinary response'));
-                            }
-                        } else {
-                            try {
-                                const errorResponse = JSON.parse(xhr.responseText);
-                                reject(new Error(errorResponse.error?.message || `Upload failed with status: ${xhr.status}`));
-                            } catch {
-                                reject(new Error(`Upload failed with status: ${xhr.status}`));
-                            }
-                        }
-                    });
-                    
-                    xhr.addEventListener('error', () => reject(new Error('Network error during upload')));
-                    
-                    xhr.send(formData);
-                });
+                const uploadResult = await res.json();
                 
                 dataToUpdate.coverImageUrl = uploadResult.secure_url;
                 dataToUpdate.coverImagePublicId = uploadResult.public_id;
@@ -190,7 +160,7 @@ export default function CoursePage() {
             const errorMessage = error instanceof Error ? error.message : 'Unknown error';
             toast({ variant: 'destructive', title: t('toast.error'), description: `${t('coursePage.updateToastError')}: ${errorMessage}` });
         } finally {
-            setUploadProgress(null);
+            setIsUpdating(false);
         }
     };
 
@@ -349,7 +319,7 @@ export default function CoursePage() {
                     onOpenChange={setShowEditDialog}
                     course={course}
                     onUpdate={handleUpdateCourse}
-                    uploadProgress={uploadProgress}
+                    isSubmitting={isUpdating}
                 />
             )}
         </div>

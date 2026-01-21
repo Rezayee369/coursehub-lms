@@ -12,7 +12,6 @@ import { PlusCircle, BookHeart } from 'lucide-react';
 import { Skeleton } from './ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
 import { useTranslation } from '@/providers/language-provider';
-import { getCloudinarySignature } from '@/app/actions/cloudinary';
 
 export default function InstructorDashboard() {
   const { user, profile } = useAuth();
@@ -20,7 +19,7 @@ export default function InstructorDashboard() {
   const [loading, setLoading] = useState(true);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const { toast } = useToast();
-  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const { t } = useTranslation();
 
   const fetchCourses = async () => {
@@ -68,64 +67,30 @@ export default function InstructorDashboard() {
       return;
     }
 
-    setUploadProgress(0);
+    setIsSubmitting(true);
 
     try {
-      const courseDocRef = doc(collection(db, 'courses'));
-      const courseId = courseDocRef.id;
-      const folder = `courses/${courseId}`;
+      const formData = new FormData();
+      formData.append("file", data.coverImage);
+      formData.append("upload_preset", "lms-mvp");
+      formData.append("folder", "courses/covers");
 
-      const { timestamp, signature } = await getCloudinarySignature(folder);
+      const res = await fetch(
+        "https://api.cloudinary.com/v1_1/dinkhjb2w/auto/upload",
+        {
+          method: "POST",
+          body: formData,
+        }
+      );
 
-      if (!process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME || !process.env.NEXT_PUBLIC_CLOUDINARY_API_KEY) {
-        throw new Error('Cloudinary public configuration is missing.');
+      if (!res.ok) {
+        const errorData = await res.json();
+        throw new Error(errorData.error?.message || "Cloudinary upload failed");
       }
 
-      const formData = new FormData();
-      formData.append('file', data.coverImage);
-      formData.append('folder', folder);
-      formData.append('timestamp', timestamp.toString());
-      formData.append('signature', signature);
-      formData.append('api_key', process.env.NEXT_PUBLIC_CLOUDINARY_API_KEY);
-
-      const endpoint = `https://api.cloudinary.com/v1_1/${process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME}/auto/upload`;
-
-      const uploadResult = await new Promise<{ secure_url: string; public_id: string }>((resolve, reject) => {
-        const xhr = new XMLHttpRequest();
-        xhr.open('POST', endpoint);
-
-        xhr.upload.addEventListener('progress', (e) => {
-          if (e.lengthComputable) {
-            const percentComplete = (e.loaded / e.total) * 100;
-            setUploadProgress(Math.round(percentComplete));
-          }
-        });
-
-        xhr.addEventListener('load', () => {
-          if (xhr.status >= 200 && xhr.status < 300) {
-            try {
-              resolve(JSON.parse(xhr.responseText));
-            } catch (error) {
-              reject(new Error('Failed to parse Cloudinary response'));
-            }
-          } else {
-             try {
-                const errorResponse = JSON.parse(xhr.responseText);
-                reject(new Error(errorResponse.error?.message || `Upload failed with status: ${xhr.status}`));
-            } catch {
-                reject(new Error(`Upload failed with status: ${xhr.status}`));
-            }
-          }
-        });
-
-        xhr.addEventListener('error', () => {
-          reject(new Error('Network error during upload'));
-        });
-
-        xhr.send(formData);
-      });
+      const uploadData = await res.json();
       
-      const { secure_url, public_id } = uploadResult;
+      const courseDocRef = doc(collection(db, 'courses'));
 
       await setDoc(courseDocRef, {
         title: data.title,
@@ -135,8 +100,8 @@ export default function InstructorDashboard() {
         instructorId: user.uid,
         instructorName: profile.email,
         createdAt: serverTimestamp(),
-        coverImageUrl: secure_url,
-        coverImagePublicId: public_id,
+        coverImageUrl: uploadData.secure_url,
+        coverImagePublicId: uploadData.public_id,
       });
 
       toast({
@@ -153,7 +118,7 @@ export default function InstructorDashboard() {
         description: error.message || 'An unexpected error occurred.',
       });
     } finally {
-        setUploadProgress(null);
+        setIsSubmitting(false);
     }
   };
   
@@ -175,7 +140,7 @@ export default function InstructorDashboard() {
         open={isDialogOpen}
         onOpenChange={setIsDialogOpen}
         onCreate={handleCreateCourse}
-        uploadProgress={uploadProgress}
+        isSubmitting={isSubmitting}
       />
 
       {loading ? (
