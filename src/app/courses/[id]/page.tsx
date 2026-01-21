@@ -2,18 +2,17 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter, useParams } from 'next/navigation';
-import { doc, getDoc, updateDoc, deleteDoc, arrayUnion, arrayRemove, collection, getDocs, writeBatch } from 'firebase/firestore';
+import { doc, getDoc, updateDoc, arrayUnion, arrayRemove } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { useAuth } from '@/hooks/use-auth';
-import type { Course, UserProfile } from '@/lib/types';
+import type { Course } from '@/lib/types';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
-import { ArrowLeft, Calendar, Tag, BarChart2, Edit, Trash2, ImageOff } from 'lucide-react';
+import { ArrowLeft, Calendar, Tag, BarChart2, Edit, ImageOff } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { format } from 'date-fns';
 import { useTranslation } from '@/providers/language-provider';
 import EditCourseDialog from '@/components/edit-course-dialog';
@@ -21,7 +20,8 @@ import LearningMaterialsManager from '@/components/learning-materials-manager';
 import ExamsManager from '@/components/exams-manager';
 import HomeworkManager from '@/components/homework-manager';
 import AttendanceManager from '@/components/attendance-manager';
-import { deleteCloudinaryResource, deleteResourcesByPrefix, getCloudinarySignature } from '@/app/actions/cloudinary';
+import { deleteCloudinaryResource, getCloudinarySignature } from '@/app/actions/cloudinary';
+import DeleteCourseButton from '@/components/course/delete-course-button';
 
 export default function CoursePage() {
     const router = useRouter();
@@ -95,32 +95,6 @@ export default function CoursePage() {
             toast({ variant: 'destructive', title: t('toast.error'), description: t('coursePage.enrollToastError') });
         } finally {
             setEnrollmentLoading(false);
-        }
-    };
-
-    const handleDeleteCourse = async () => {
-        if (!course) return;
-        try {
-            const subcollections = ['materials', 'exams', 'homework', 'attendance'];
-            for (const sub of subcollections) {
-                const subcollectionRef = collection(db, 'courses', course.id, sub);
-                const snapshot = await getDocs(subcollectionRef);
-                const batch = writeBatch(db);
-                snapshot.docs.forEach(doc => batch.delete(doc.ref));
-                await batch.commit();
-            }
-
-            await deleteDoc(doc(db, 'courses', course.id));
-            
-            const folder = `courses/${course.id}`;
-            await deleteResourcesByPrefix(folder);
-
-            toast({ title: t('toast.success'), description: t('coursePage.deleteToastSuccess') });
-            router.push('/dashboard');
-        } catch (error) {
-            console.error("Error deleting course:", error);
-            const errorMessage = error instanceof Error ? error.message : 'An unknown error occurred';
-            toast({ variant: 'destructive', title: t('toast.error'), description: `${t('coursePage.deleteToastError')}: ${errorMessage}` });
         }
     };
 
@@ -332,7 +306,7 @@ export default function CoursePage() {
                         <CardContent className="space-y-4 text-sm">
                            <div className="flex items-center gap-2">
                                 <Calendar className="h-4 w-4 text-muted-foreground" />
-                                <span>{t('coursePage.createdBy')} {format(course.createdAt.toDate(), 'PPP')}</span>
+                                <span>{t('coursePage.createdBy')} {course.createdAt ? format(course.createdAt.toDate(), 'PPP') : 'N/A'}</span>
                            </div>
                            <div className="flex items-center gap-2">
                                 <Tag className="h-4 w-4 text-muted-foreground" />
@@ -351,23 +325,7 @@ export default function CoursePage() {
                                     <Button onClick={() => setShowEditDialog(true)} className="flex-1">
                                         <Edit className="mr-2 h-4 w-4" /> {t('coursePage.edit')}
                                     </Button>
-                                    <AlertDialog>
-                                        <AlertDialogTrigger asChild>
-                                            <Button variant="destructive" className="flex-1">
-                                                <Trash2 className="mr-2 h-4 w-4" /> {t('coursePage.delete')}
-                                            </Button>
-                                        </AlertDialogTrigger>
-                                        <AlertDialogContent>
-                                            <AlertDialogHeader>
-                                                <AlertDialogTitle>{t('coursePage.deleteDialog.title')}</AlertDialogTitle>
-                                                <AlertDialogDescription>{t('coursePage.deleteDialog.description')}</AlertDialogDescription>
-                                            </AlertDialogHeader>
-                                            <AlertDialogFooter>
-                                                <AlertDialogCancel>{t('coursePage.deleteDialog.cancel')}</AlertDialogCancel>
-                                                <AlertDialogAction onClick={handleDeleteCourse}>{t('coursePage.deleteDialog.confirm')}</AlertDialogAction>
-                                            </AlertDialogFooter>
-                                        </AlertDialogContent>
-                                    </AlertDialog>
+                                    <DeleteCourseButton courseId={course.id} isInstructor={isInstructor} />
                                 </div>
                             ) : profile?.role === 'student' ? (
                                 isEnrolled ? (
