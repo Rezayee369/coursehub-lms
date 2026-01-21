@@ -69,6 +69,6 @@ const rewriteTextFlow = ai.defineFlow(
   },
   async (input) => {
     const { output } = await prompt(input);
-    return { rewrittenText: output!.rewrittenText };
+    return output!;
   }
 );

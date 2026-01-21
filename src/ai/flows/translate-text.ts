@@ -56,6 +56,6 @@ const translateTextFlow = ai.defineFlow(
   },
   async (input) => {
     const { output } = await prompt(input);
-    return { translatedText: output!.translatedText };
+    return output!;
   }
 );
