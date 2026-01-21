@@ -4,6 +4,6 @@ import '@/ai/flows/generate-exam-questions.ts';
 import '@/ai/flows/provide-homework-feedback.ts';
 import '@/ai/flows/suggest-homework-score.ts';
 import '@/ai/flows/explain-answer-correctness.ts';
-import '@/ai/flows/rewrite-text.ts';
+import '@/ai/prompts/rewrite-text.ts';
 import '@/ai/flows/translate-text.ts';
 import '@/ai/flows/generate-deadline-reminder.ts';
