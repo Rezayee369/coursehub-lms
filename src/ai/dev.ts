@@ -7,3 +7,4 @@ import '@/ai/flows/explain-answer-correctness.ts';
 import '@/ai/prompts/rewrite-text.ts';
 import '@/ai/flows/translate-text.ts';
 import '@/ai/flows/generate-deadline-reminder.ts';
+import '@/ai/prompts/generate-attendance-note.ts';
