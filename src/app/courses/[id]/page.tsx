@@ -10,7 +10,7 @@ import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
-import { ArrowLeft, Calendar, Tag, BarChart2, Edit, Trash2 } from 'lucide-react';
+import { ArrowLeft, Calendar, Tag, BarChart2, Edit, Trash2, ImageOff } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
@@ -21,7 +21,7 @@ import LearningMaterialsManager from '@/components/learning-materials-manager';
 import ExamsManager from '@/components/exams-manager';
 import HomeworkManager from '@/components/homework-manager';
 import AttendanceManager from '@/components/attendance-manager';
-import { deleteCloudinaryResource, deleteResourcesByPrefix } from '@/app/actions/cloudinary';
+import { deleteCloudinaryResource, deleteResourcesByPrefix, getCloudinarySignature } from '@/app/actions/cloudinary';
 
 export default function CoursePage() {
     const router = useRouter();
@@ -119,7 +119,8 @@ export default function CoursePage() {
             router.push('/dashboard');
         } catch (error) {
             console.error("Error deleting course:", error);
-            toast({ variant: 'destructive', title: t('toast.error'), description: t('coursePage.deleteToastError') });
+            const errorMessage = error instanceof Error ? error.message : 'An unknown error occurred';
+            toast({ variant: 'destructive', title: t('toast.error'), description: `${t('coursePage.deleteToastError')}: ${errorMessage}` });
         }
     };
 
@@ -137,14 +138,18 @@ export default function CoursePage() {
                 setUploadProgress(0);
                 const folder = `courses/${course.id}`;
                 
-                if (!process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME || !process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET) {
-                    throw new Error('Cloudinary configuration is missing for upload preset.');
+                const { timestamp, signature } = await getCloudinarySignature(folder);
+                
+                if (!process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME || !process.env.NEXT_PUBLIC_CLOUDINARY_API_KEY) {
+                    throw new Error('Cloudinary public configuration is missing.');
                 }
                 
                 const formData = new FormData();
                 formData.append('file', data.coverImage);
                 formData.append('folder', folder);
-                formData.append('upload_preset', process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET);
+                formData.append('timestamp', timestamp.toString());
+                formData.append('signature', signature);
+                formData.append('api_key', process.env.NEXT_PUBLIC_CLOUDINARY_API_KEY);
                 
                 const endpoint = `https://api.cloudinary.com/v1_1/${process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME}/auto/upload`;
 
@@ -160,14 +165,19 @@ export default function CoursePage() {
                     });
 
                     xhr.addEventListener('load', () => {
-                        if (xhr.status === 200) {
+                        if (xhr.status >= 200 && xhr.status < 300) {
                             try {
                                 resolve(JSON.parse(xhr.responseText));
                             } catch (error) {
                                 reject(new Error('Failed to parse Cloudinary response'));
                             }
                         } else {
-                            reject(new Error(`Upload failed with status: ${xhr.status}`));
+                            try {
+                                const errorResponse = JSON.parse(xhr.responseText);
+                                reject(new Error(errorResponse.error?.message || `Upload failed with status: ${xhr.status}`));
+                            } catch {
+                                reject(new Error(`Upload failed with status: ${xhr.status}`));
+                            }
                         }
                     });
                     
@@ -240,14 +250,20 @@ export default function CoursePage() {
                 {t('coursePage.back')}
             </Button>
 
-            <div className="relative w-full h-64 md:h-80 lg:h-96 rounded-lg overflow-hidden mb-8">
-                <Image
-                    src={course.coverImageUrl}
-                    alt={course.title}
-                    fill
-                    className="object-cover"
-                    priority
-                />
+            <div className="relative w-full h-64 md:h-80 lg:h-96 rounded-lg overflow-hidden mb-8 bg-muted">
+                {course.coverImageUrl ? (
+                    <Image
+                        src={course.coverImageUrl}
+                        alt={course.title}
+                        fill
+                        className="object-cover"
+                        priority
+                    />
+                ) : (
+                    <div className="w-full h-full flex items-center justify-center">
+                        <ImageOff className="h-24 w-24 text-muted-foreground" />
+                    </div>
+                )}
                 <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent" />
                 <div className="absolute bottom-0 left-0 p-8">
                     <h1 className="text-4xl md:text-5xl font-extrabold text-white tracking-tight">{course.title}</h1>
@@ -322,10 +338,12 @@ export default function CoursePage() {
                                 <Tag className="h-4 w-4 text-muted-foreground" />
                                 <span>{t('coursePage.category')}: {course.category}</span>
                            </div>
-                           <div className="flex items-center gap-2">
-                                <BarChart2 className="h-4 w-4 text-muted-foreground" />
-                                <span>{t('coursePage.level')}: {t(`levels.${course.level}` as any)}</span>
-                           </div>
+                           {course.level && (
+                               <div className="flex items-center gap-2">
+                                    <BarChart2 className="h-4 w-4 text-muted-foreground" />
+                                    <span>{t('coursePage.level')}: {t(`levels.${course.level}` as any)}</span>
+                               </div>
+                           )}
                         </CardContent>
                         <CardFooter>
                             {isInstructor ? (

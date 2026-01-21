@@ -12,6 +12,7 @@ import { PlusCircle, BookHeart } from 'lucide-react';
 import { Skeleton } from './ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
 import { useTranslation } from '@/providers/language-provider';
+import { getCloudinarySignature } from '@/app/actions/cloudinary';
 
 export default function InstructorDashboard() {
   const { user, profile } = useAuth();
@@ -74,14 +75,18 @@ export default function InstructorDashboard() {
       const courseId = courseDocRef.id;
       const folder = `courses/${courseId}`;
 
-      if (!process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME || !process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET) {
-        throw new Error('Cloudinary configuration is missing for upload preset.');
+      const { timestamp, signature } = await getCloudinarySignature(folder);
+
+      if (!process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME || !process.env.NEXT_PUBLIC_CLOUDINARY_API_KEY) {
+        throw new Error('Cloudinary public configuration is missing.');
       }
 
       const formData = new FormData();
       formData.append('file', data.coverImage);
       formData.append('folder', folder);
-      formData.append('upload_preset', process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET);
+      formData.append('timestamp', timestamp.toString());
+      formData.append('signature', signature);
+      formData.append('api_key', process.env.NEXT_PUBLIC_CLOUDINARY_API_KEY);
 
       const endpoint = `https://api.cloudinary.com/v1_1/${process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME}/auto/upload`;
 
@@ -97,14 +102,19 @@ export default function InstructorDashboard() {
         });
 
         xhr.addEventListener('load', () => {
-          if (xhr.status === 200) {
+          if (xhr.status >= 200 && xhr.status < 300) {
             try {
               resolve(JSON.parse(xhr.responseText));
             } catch (error) {
               reject(new Error('Failed to parse Cloudinary response'));
             }
           } else {
-            reject(new Error(`Upload failed with status: ${xhr.statusText} (${xhr.status})`));
+             try {
+                const errorResponse = JSON.parse(xhr.responseText);
+                reject(new Error(errorResponse.error?.message || `Upload failed with status: ${xhr.status}`));
+            } catch {
+                reject(new Error(`Upload failed with status: ${xhr.status}`));
+            }
           }
         });
 

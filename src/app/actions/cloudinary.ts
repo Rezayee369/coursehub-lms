@@ -39,18 +39,19 @@ export async function deleteCloudinaryResource(publicId: string) {
   try {
     const result = await cloudinary.uploader.destroy(publicId);
     return result;
-  } catch (error) {
+  } catch (error: any) {
     console.error('Error deleting cloudinary resource: ', error);
-    throw new Error('Failed to delete resource from Cloudinary.');
+    throw new Error(`Failed to delete resource from Cloudinary. Reason: ${error.message || 'Unknown error'}`);
   }
 }
 
 export async function deleteResourcesByPrefix(prefix: string) {
     ensureCloudinaryConfig();
     try {
-        await cloudinary.api.delete_resources_by_prefix(prefix);
-    } catch (error) {
+        const result = await cloudinary.api.delete_resources_by_prefix(prefix);
+        console.log(`Cloudinary deletion result for prefix ${prefix}:`, result);
+    } catch (error: any) {
         console.error(`Error deleting resources with prefix ${prefix}:`, error);
-        throw new Error('Failed to delete Cloudinary resources.');
+        throw new Error(`Failed to delete Cloudinary resources. Reason: ${error.message || 'Unknown error'}`);
     }
 }
