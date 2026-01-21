@@ -10,14 +10,14 @@
 import { ai } from '@/ai/genkit';
 import { z } from 'zod';
 
-export const SuggestHomeworkScoreInputSchema = z.object({
+const SuggestHomeworkScoreInputSchema = z.object({
   rubric: z.string().describe("The evaluation criteria or homework description."),
   studentAnswer: z.string().describe("The student's submitted text answer."),
   language: z.enum(['FA', 'EN']).describe("The language for the justification (FA for Persian, EN for English)."),
 });
 export type SuggestHomeworkScoreInput = z.infer<typeof SuggestHomeworkScoreInputSchema>;
 
-export const SuggestHomeworkScoreOutputSchema = z.object({
+const SuggestHomeworkScoreOutputSchema = z.object({
   score: z.number().describe("A suggested score between 0 and 100."),
   justification: z.string().describe("A short, objective justification for the suggested score."),
 });

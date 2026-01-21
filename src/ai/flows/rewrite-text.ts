@@ -10,7 +10,7 @@
 import { ai } from '@/ai/genkit';
 import { z } from 'zod';
 
-export const RewriteTextInputSchema = z.object({
+const RewriteTextInputSchema = z.object({
   lessonText: z.string().describe('The original text to be rewritten.'),
   style: z
     .enum(['Simple', 'Academic', 'Professional'])
@@ -24,7 +24,7 @@ export const RewriteTextInputSchema = z.object({
 });
 export type RewriteTextInput = z.infer<typeof RewriteTextInputSchema>;
 
-export const RewriteTextOutputSchema = z.object({
+const RewriteTextOutputSchema = z.object({
   rewrittenText: z.string().describe('The rewritten text.'),
 });
 export type RewriteTextOutput = z.infer<typeof RewriteTextOutputSchema>;

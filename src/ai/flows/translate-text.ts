@@ -10,13 +10,13 @@
 import { ai } from '@/ai/genkit';
 import { z } from 'zod';
 
-export const TranslateTextInputSchema = z.object({
+const TranslateTextInputSchema = z.object({
   text: z.string().describe('The text to be translated.'),
   targetLanguage: z.enum(['FA', 'EN']).describe('The target language for the translation (FA for Persian, EN for English).'),
 });
 export type TranslateTextInput = z.infer<typeof TranslateTextInputSchema>;
 
-export const TranslateTextOutputSchema = z.object({
+const TranslateTextOutputSchema = z.object({
   translatedText: z.string().describe('The translated text.'),
 });
 export type TranslateTextOutput = z.infer<typeof TranslateTextOutputSchema>;

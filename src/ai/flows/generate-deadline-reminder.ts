@@ -10,13 +10,13 @@
 import { ai } from '@/ai/genkit';
 import { z } from 'zod';
 
-export const GenerateDeadlineReminderInputSchema = z.object({
+const GenerateDeadlineReminderInputSchema = z.object({
   deadlineDetails: z.string().describe('The details of the deadline, such as course name, assignment, and due date.'),
   language: z.enum(['FA', 'EN']).describe('The language for the reminder message (FA for Persian, EN for English).'),
 });
 export type GenerateDeadlineReminderInput = z.infer<typeof GenerateDeadlineReminderInputSchema>;
 
-export const GenerateDeadlineReminderOutputSchema = z.object({
+const GenerateDeadlineReminderOutputSchema = z.object({
   reminderMessage: z.string().describe('The generated short and professional deadline reminder message.'),
 });
 export type GenerateDeadlineReminderOutput = z.infer<typeof GenerateDeadlineReminderOutputSchema>;

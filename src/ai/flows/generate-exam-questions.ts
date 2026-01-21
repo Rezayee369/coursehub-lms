@@ -10,7 +10,7 @@
 import { ai } from '@/ai/genkit';
 import { z } from 'zod';
 
-export const GenerateExamQuestionsInputSchema = z.object({
+const GenerateExamQuestionsInputSchema = z.object({
   topic: z.string().describe('The academic topic for the questions.'),
   language: z
     .enum(['FA', 'EN'])
@@ -33,7 +33,7 @@ const EssaySchema = z.object({
   question: z.string(),
 });
 
-export const GenerateExamQuestionsOutputSchema = z.object({
+const GenerateExamQuestionsOutputSchema = z.object({
   mcq: z.array(MCQSchema).length(5).describe('An array of 5 multiple-choice questions.'),
   trueFalse: z.array(TrueFalseSchema).length(3).describe('An array of 3 true/false questions.'),
   essay: z.array(EssaySchema).length(2).describe('An array of 2 essay questions.'),

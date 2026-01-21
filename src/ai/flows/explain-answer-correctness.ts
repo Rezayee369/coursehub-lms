@@ -10,14 +10,14 @@
 import { ai } from '@/ai/genkit';
 import { z } from 'zod';
 
-export const ExplainAnswerCorrectnessInputSchema = z.object({
+const ExplainAnswerCorrectnessInputSchema = z.object({
   question: z.string().describe('The question that was asked.'),
   correctAnswer: z.string().describe('The correct answer to the question.'),
   language: z.enum(['FA', 'EN']).describe('The language for the explanation (FA for Persian, EN for English).'),
 });
 export type ExplainAnswerCorrectnessInput = z.infer<typeof ExplainAnswerCorrectnessInputSchema>;
 
-export const ExplainAnswerCorrectnessOutputSchema = z.object({
+const ExplainAnswerCorrectnessOutputSchema = z.object({
   explanation: z.string().describe('A concise and clear explanation of why the answer is correct.'),
 });
 export type ExplainAnswerCorrectnessOutput = z.infer<typeof ExplainAnswerCorrectnessOutputSchema>;

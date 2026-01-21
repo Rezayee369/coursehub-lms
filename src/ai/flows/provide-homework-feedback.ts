@@ -10,7 +10,7 @@
 import { ai } from '@/ai/genkit';
 import { z } from 'zod';
 
-export const ProvideHomeworkFeedbackInputSchema = z.object({
+const ProvideHomeworkFeedbackInputSchema = z.object({
   homeworkTitle: z.string().describe('The title of the homework assignment.'),
   homeworkDescription: z
     .string()
@@ -25,7 +25,7 @@ export type ProvideHomeworkFeedbackInput = z.infer<
   typeof ProvideHomeworkFeedbackInputSchema
 >;
 
-export const ProvideHomeworkFeedbackOutputSchema = z.object({
+const ProvideHomeworkFeedbackOutputSchema = z.object({
   feedback: z
     .string()
     .describe('The generated constructive feedback as plain text.'),
