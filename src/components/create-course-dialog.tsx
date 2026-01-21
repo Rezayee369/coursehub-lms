@@ -25,7 +25,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Progress } from './ui/progress';
 import { Label } from './ui/label';
-import { useLanguage, useTranslation } from '@/providers/language-provider';
+import { useLanguage } from '@/providers/language-provider';
 import {
   Select,
   SelectContent,
@@ -36,6 +36,8 @@ import {
 import { generateCourseDescription } from '@/ai/flows/generate-course-description';
 import { useToast } from '@/hooks/use-toast';
 import { Sparkles } from 'lucide-react';
+import { Separator } from './ui/separator';
+import { rewriteText } from '@/ai/flows/rewrite-text';
 
 const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
 
@@ -77,6 +79,9 @@ export default function CreateCourseDialog({
 
   const [aiPrompt, setAiPrompt] = useState('');
   const [isGenerating, setIsGenerating] = useState(false);
+  const [rewriteStyle, setRewriteStyle] = useState<'Simple' | 'Academic' | 'Professional'>('Simple');
+  const [rewriteAudience, setRewriteAudience] = useState<'Beginner' | 'Intermediate' | 'Advanced'>('Beginner');
+  const [isRewriting, setIsRewriting] = useState(false);
 
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
@@ -124,6 +129,41 @@ export default function CreateCourseDialog({
       setIsGenerating(false);
     }
   };
+
+  const handleRewriteDescription = async () => {
+    const currentDescription = form.getValues('description');
+    if (!currentDescription.trim()) {
+      toast({
+        variant: 'destructive',
+        title: t('toast.error'),
+        description: t('instructorDashboard.createCourseDialog.toast.descriptionEmpty'),
+      });
+      return;
+    }
+    setIsRewriting(true);
+    try {
+      const result = await rewriteText({
+        lessonText: currentDescription,
+        style: rewriteStyle,
+        targetAudience: rewriteAudience,
+        language: language.toUpperCase() as 'FA' | 'EN',
+      });
+      form.setValue('description', result.rewrittenText, { shouldValidate: true });
+      toast({
+        title: t('toast.success'),
+        description: t('instructorDashboard.createCourseDialog.toast.descriptionRewritten'),
+      });
+    } catch (error) {
+      toast({
+        variant: 'destructive',
+        title: t('toast.error'),
+        description: t('instructorDashboard.createCourseDialog.toast.descriptionRewriteFailed'),
+      });
+    } finally {
+      setIsRewriting(false);
+    }
+  };
+
 
   async function onSubmit(values: FormData) {
     await onCreate(values);
@@ -180,7 +220,54 @@ export default function CreateCourseDialog({
               >
                 {isGenerating ? t('instructorDashboard.createCourseDialog.generating') : t('instructorDashboard.createCourseDialog.generate')}
               </Button>
+
+              <Separator className="my-4" />
+
+              <FormLabel className="flex items-center gap-2 font-semibold">
+                  <Sparkles className="h-5 w-5 text-primary" />
+                  {t('instructorDashboard.createCourseDialog.rewriteDescriptionTitle')}
+              </FormLabel>
+              <p className="text-sm text-muted-foreground">
+                  {t('instructorDashboard.createCourseDialog.rewriteDescriptionSubtitle')}
+              </p>
+              <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                      <Label htmlFor="rewrite-style">{t('instructorDashboard.createCourseDialog.styleLabel')}</Label>
+                      <Select onValueChange={(v) => setRewriteStyle(v as any)} defaultValue={rewriteStyle} disabled={isRewriting || isSubmitting || isGenerating}>
+                          <SelectTrigger id="rewrite-style">
+                              <SelectValue placeholder={t('instructorDashboard.createCourseDialog.selectStyle')} />
+                          </SelectTrigger>
+                          <SelectContent>
+                              <SelectItem value="Simple">{t('instructorDashboard.createCourseDialog.styles.Simple')}</SelectItem>
+                              <SelectItem value="Academic">{t('instructorDashboard.createCourseDialog.styles.Academic')}</SelectItem>
+                              <SelectItem value="Professional">{t('instructorDashboard.createCourseDialog.styles.Professional')}</SelectItem>
+                          </SelectContent>
+                      </Select>
+                  </div>
+                  <div className="space-y-2">
+                      <Label htmlFor="rewrite-audience">{t('instructorDashboard.createCourseDialog.audienceLabel')}</Label>
+                      <Select onValueChange={(v) => setRewriteAudience(v as any)} defaultValue={rewriteAudience} disabled={isRewriting || isSubmitting || isGenerating}>
+                          <SelectTrigger id="rewrite-audience">
+                              <SelectValue placeholder={t('instructorDashboard.createCourseDialog.selectAudience')} />
+                          </SelectTrigger>
+                          <SelectContent>
+                              <SelectItem value="Beginner">{t('levels.Beginner')}</SelectItem>
+                              <SelectItem value="Intermediate">{t('levels.Intermediate')}</SelectItem>
+                              <SelectItem value="Advanced">{t('levels.Advanced')}</SelectItem>
+                          </SelectContent>
+                      </Select>
+                  </div>
+              </div>
+              <Button
+                  type="button"
+                  onClick={handleRewriteDescription}
+                  disabled={isRewriting || isSubmitting || isGenerating}
+                  size="sm"
+              >
+                  {isRewriting ? t('instructorDashboard.createCourseDialog.rewriting') : t('instructorDashboard.createCourseDialog.rewrite')}
+              </Button>
             </div>
+
 
              <FormField
                 control={form.control}

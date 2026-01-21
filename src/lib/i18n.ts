@@ -159,9 +159,25 @@ export const translations: Translations = {
             generateDescriptionPlaceholder: 'e.g., "Covers React hooks like useState, useEffect. Also includes state management with Context API and building a small project."',
             generating: 'Generating...',
             generate: 'Generate Description',
+            rewriteDescriptionTitle: "Rewrite Description with AI",
+            rewriteDescriptionSubtitle: "Refine the current description for a different style or audience.",
+            styleLabel: "Style",
+            audienceLabel: "Target Audience",
+            selectStyle: "Select a style...",
+            selectAudience: "Select an audience...",
+            rewrite: "Rewrite",
+            rewriting: "Rewriting...",
+            styles: {
+              "Simple": "Simple",
+              "Academic": "Academic",
+              "Professional": "Professional"
+            },
             toast: {
                 descriptionGenerated: 'AI has generated a new description.',
                 descriptionGenerationFailed: 'Failed to generate description. Please try again.',
+                descriptionRewritten: "AI has rewritten the description.",
+                descriptionRewriteFailed: "Failed to rewrite description. Please try again.",
+                descriptionEmpty: "Description is empty. Please write something to rewrite."
             },
             validation: {
               title: 'Title must be at least 5 characters.',
@@ -708,9 +724,25 @@ export const translations: Translations = {
             generateDescriptionPlaceholder: 'مثلا: «شامل هوک‌های ری‌اکت مانند useState و useEffect. همچنین مدیریت وضعیت با Context API و ساخت یک پروژه کوچک.»',
             generating: 'در حال ایجاد...',
             generate: 'ایجاد توضیحات',
+            rewriteDescriptionTitle: "بازنویسی توضیحات با هوش مصنوعی",
+            rewriteDescriptionSubtitle: "توضیحات فعلی را برای سبک یا مخاطب متفاوتی اصلاح کنید.",
+            styleLabel: "سبک",
+            audienceLabel: "مخاطب هدف",
+            selectStyle: "انتخاب سبک...",
+            selectAudience: "انتخاب مخاطب...",
+            rewrite: "بازنویسی",
+            rewriting: "در حال بازنویسی...",
+            styles: {
+              "Simple": "ساده",
+              "Academic": "آکادمیک",
+              "Professional": "حرفه‌ای"
+            },
             toast: {
                 descriptionGenerated: 'توضیحات جدید توسط هوش مصنوعی ایجاد شد.',
                 descriptionGenerationFailed: 'ایجاد توضیحات ناموفق بود. لطفاً دوباره تلاش کنید.',
+                descriptionRewritten: "توضیحات توسط هوش مصنوعی بازنویسی شد.",
+                descriptionRewriteFailed: "بازنویسی توضیحات ناموفق بود. لطفاً دوباره تلاش کنید.",
+                descriptionEmpty: "توضیحات خالی است. لطفاً برای بازنویسی متنی بنویسید."
             },
             validation: {
               title: 'عنوان باید حداقل 5 کاراکتر باشد.',
