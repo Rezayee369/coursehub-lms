@@ -353,6 +353,7 @@ export const translations: Translations = {
         empty: 'No homework has been assigned for this course yet.',
         accessDenied: 'You must enroll in this course to view homework.',
         fetchError: 'Could not load homework assignments.',
+        viewSubmissions: 'View Submissions',
         dialog: {
             createTitle: 'Create New Homework',
             createDescription: 'Define a new assignment for students in this course.',
@@ -394,6 +395,25 @@ export const translations: Translations = {
                 fileRequired: 'A file is required.',
             }
         }
+    },
+    viewSubmissionsDialog: {
+        title: 'Submissions for "{homeworkTitle}"',
+        description: 'Review student submissions and provide feedback.',
+        aiHelperTitle: 'AI Feedback Helper',
+        generateButton: 'Generate Feedback Template',
+        generatingButton: 'Generating...',
+        aiHelperDescription: 'Generate a feedback template based on the homework requirements. You can copy and adapt it for individual students.',
+        submittedFilesTitle: 'Submitted Files',
+        studentHeader: 'Student',
+        submittedAtHeader: 'Submitted At',
+        actionHeader: 'Action',
+        downloadButton: 'Download',
+        emptySubmissions: 'No submissions for this homework yet.',
+        toast: {
+            fetchError: 'Failed to fetch homework submissions.',
+            generateSuccess: 'Feedback template generated successfully.',
+            generateError: 'Failed to generate feedback with AI.',
+        },
     },
     attendance: {
         instructor: {
@@ -851,6 +871,7 @@ export const translations: Translations = {
         empty: 'هنوز هیچ تکلیفی برای این دوره ایجاد نشده است.',
         accessDenied: 'برای مشاهده تکالیف، ابتدا باید در این دوره ثبت‌نام کنید.',
         fetchError: 'امکان بارگیری تکالیف وجود ندارد.',
+        viewSubmissions: 'مشاهده ارسال‌ها',
         dialog: {
             createTitle: 'ایجاد تکلیف جدید',
             createDescription: 'برای دانشجویان این دوره یک تکلیف جدید تعریف کنید.',
@@ -892,6 +913,25 @@ export const translations: Translations = {
                 fileRequired: 'انتخاب فایل الزامی است.',
             }
         }
+    },
+    viewSubmissionsDialog: {
+        title: 'ارسال‌های تکلیف «{homeworkTitle}»',
+        description: 'ارسال‌های دانشجویان را بررسی و بازخورد ارائه دهید.',
+        aiHelperTitle: 'دستیار بازخورد هوش مصنوعی',
+        generateButton: 'ایجاد قالب بازخورد',
+        generatingButton: 'در حال ایجاد...',
+        aiHelperDescription: 'یک قالب بازخورد بر اساس نیازمندی‌های تکلیف ایجاد کنید. می‌توانید آن را برای دانشجویان مختلف کپی و ویرایش کنید.',
+        submittedFilesTitle: 'فایل‌های ارسالی',
+        studentHeader: 'دانشجو',
+        submittedAtHeader: 'زمان ارسال',
+        actionHeader: 'عملیات',
+        downloadButton: 'دانلود',
+        emptySubmissions: 'هنوز هیچ ارسالی برای این تکلیف وجود ندارد.',
+        toast: {
+            fetchError: 'خطا در واکشی ارسال‌های تکلیف.',
+            generateSuccess: 'قالب بازخورد با موفقیت ایجاد شد.',
+            generateError: 'خطا در ایجاد بازخورد با هوش مصنوعی.',
+        },
     },
     attendance: {
         instructor: {

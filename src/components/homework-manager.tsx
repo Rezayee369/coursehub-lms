@@ -15,6 +15,7 @@ import { format } from 'date-fns-jalali';
 import SubmitHomeworkDialog from './submit-homework-dialog';
 import { Badge } from './ui/badge';
 import { useTranslation } from '@/providers/language-provider';
+import ViewSubmissionsDialog from './homework/view-submissions-dialog';
 
 interface HomeworkManagerProps {
   courseId: string;
@@ -32,6 +33,7 @@ export default function HomeworkManager({ courseId, profile, isEnrolled }: Homew
   const [loading, setLoading] = useState(true);
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [isSubmitDialogOpen, setIsSubmitDialogOpen] = useState(false);
+  const [isViewSubmissionsDialogOpen, setIsViewSubmissionsDialogOpen] = useState(false);
   const [selectedHomework, setSelectedHomework] = useState<Homework | null>(null);
   const { toast } = useToast();
   const { t } = useTranslation();
@@ -88,6 +90,11 @@ export default function HomeworkManager({ courseId, profile, isEnrolled }: Homew
     setIsSubmitDialogOpen(true);
   };
 
+  const handleOpenViewSubmissionsDialog = (homework: Homework) => {
+    setSelectedHomework(homework);
+    setIsViewSubmissionsDialogOpen(true);
+  };
+
   const getStatus = (homework: Homework) => {
     const submission = submissions[homework.id];
     const isPastDue = homework.dueDate.toDate() < new Date();
@@ -138,7 +145,15 @@ export default function HomeworkManager({ courseId, profile, isEnrolled }: Homew
         </>
       )}
 
-      {selectedHomework && (
+      {selectedHomework && isInstructor && (
+        <ViewSubmissionsDialog
+            open={isViewSubmissionsDialogOpen}
+            onOpenChange={setIsViewSubmissionsDialogOpen}
+            homework={selectedHomework}
+        />
+      )}
+      
+      {selectedHomework && !isInstructor && (
         <SubmitHomeworkDialog
             open={isSubmitDialogOpen}
             onOpenChange={setIsSubmitDialogOpen}
@@ -184,7 +199,9 @@ export default function HomeworkManager({ courseId, profile, isEnrolled }: Homew
                     </TableCell>
                     <TableCell className="text-left">
                       {isInstructor ? (
-                        <Badge variant="secondary">{t('homework.created')}</Badge>
+                        <Button variant="secondary" size="sm" onClick={() => handleOpenViewSubmissionsDialog(hw)}>
+                            {t('homework.viewSubmissions')}
+                        </Button>
                       ) : (
                         submission ? (
                             <div className='flex items-center gap-2'>

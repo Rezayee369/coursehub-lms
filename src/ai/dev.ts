@@ -1,3 +1,4 @@
 import '@/ai/flows/personalized-course-recommendations.ts';
 import '@/ai/flows/generate-course-description.ts';
 import '@/ai/flows/generate-exam-questions.ts';
+import '@/ai/flows/provide-homework-feedback.ts';
