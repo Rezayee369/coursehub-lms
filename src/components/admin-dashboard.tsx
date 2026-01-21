@@ -10,11 +10,13 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Skeleton } from './ui/skeleton';
 import { format } from 'date-fns';
 import { faIR } from 'date-fns/locale';
+import { useLanguage } from '@/providers/language-provider';
 
 export default function AdminDashboard() {
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [courses, setCourses] = useState<Course[]>([]);
   const [loading, setLoading] = useState(true);
+  const { t, language } = useLanguage();
 
   useEffect(() => {
     const fetchData = async () => {
@@ -40,17 +42,11 @@ export default function AdminDashboard() {
   }, []);
   
   const formatDate = (timestamp: any) => {
-    if (!timestamp) return 'نامشخص';
-    return format(timestamp.toDate(), 'PPP', { locale: faIR });
+    if (!timestamp) return t('adminDashboard.unknownDate');
+    const locale = language === 'fa' ? faIR : undefined;
+    return format(timestamp.toDate(), 'PPP', { locale });
   };
   
-  const getRoleInPersian = (role: string) => {
-    if (role === 'student') return 'دانشجو';
-    if (role === 'instructor') return 'استاد';
-    if (role === 'admin') return 'مدیر';
-    return role;
-  }
-
   if (loading) {
     return (
       <div className="space-y-6">
@@ -63,29 +59,29 @@ export default function AdminDashboard() {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight">نمای کلی ادمین</h1>
+        <h1 className="text-3xl font-bold tracking-tight">{t('adminDashboard.title')}</h1>
         <p className="text-muted-foreground mt-1">
-          تمام کاربران و دوره‌های پلتفرم را مدیریت کنید.
+          {t('adminDashboard.subtitle')}
         </p>
       </div>
       <Tabs defaultValue="courses" className="w-full">
         <TabsList className="grid w-full grid-cols-2">
-          <TabsTrigger value="courses">دوره‌ها ({courses.length})</TabsTrigger>
-          <TabsTrigger value="users">کاربران ({users.length})</TabsTrigger>
+          <TabsTrigger value="courses">{t('adminDashboard.tabs.courses', { count: courses.length.toString() })}</TabsTrigger>
+          <TabsTrigger value="users">{t('adminDashboard.tabs.users', { count: users.length.toString() })}</TabsTrigger>
         </TabsList>
         <TabsContent value="courses">
           <Card>
             <CardHeader>
-              <CardTitle>تمام دوره‌ها</CardTitle>
-              <CardDescription>لیست کامل تمام دوره‌های موجود در پلتفرم.</CardDescription>
+              <CardTitle>{t('adminDashboard.courses.title')}</CardTitle>
+              <CardDescription>{t('adminDashboard.courses.description')}</CardDescription>
             </CardHeader>
             <CardContent>
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>عنوان</TableHead>
-                    <TableHead>استاد</TableHead>
-                    <TableHead>تاریخ ایجاد</TableHead>
+                    <TableHead>{t('adminDashboard.courses.table.title')}</TableHead>
+                    <TableHead>{t('adminDashboard.courses.table.instructor')}</TableHead>
+                    <TableHead>{t('adminDashboard.courses.table.created')}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -104,23 +100,23 @@ export default function AdminDashboard() {
         <TabsContent value="users">
           <Card>
             <CardHeader>
-              <CardTitle>تمام کاربران</CardTitle>
-              <CardDescription>لیست کامل تمام کاربران موجود در پلتفرم.</CardDescription>
+              <CardTitle>{t('adminDashboard.users.title')}</CardTitle>
+              <CardDescription>{t('adminDashboard.users.description')}</CardDescription>
             </CardHeader>
             <CardContent>
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>ایمیل</TableHead>
-                    <TableHead>نقش</TableHead>
-                    <TableHead>تاریخ عضویت</TableHead>
+                    <TableHead>{t('adminDashboard.users.table.email')}</TableHead>
+                    <TableHead>{t('adminDashboard.users.table.role')}</TableHead>
+                    <TableHead>{t('adminDashboard.users.table.joined')}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {users.map((user) => (
                     <TableRow key={user.uid}>
                       <TableCell className="font-medium">{user.email}</TableCell>
-                      <TableCell className="capitalize">{getRoleInPersian(user.role)}</TableCell>
+                      <TableCell className="capitalize">{t(`dashboard.role.${user.role}` as any)}</TableCell>
                       <TableCell>{formatDate(user.createdAt)}</TableCell>
                     </TableRow>
                   ))}

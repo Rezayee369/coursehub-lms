@@ -172,8 +172,8 @@ export const translations: Translations = {
         title: 'Admin Overview',
         subtitle: 'Manage all users and courses on the platform.',
         tabs: {
-            courses: 'Courses',
-            users: 'Users'
+            courses: 'Courses ({count})',
+            users: 'Users ({count})'
         },
         courses: {
             title: 'All Courses',
@@ -268,6 +268,8 @@ export const translations: Translations = {
             uploadError: 'Could not upload file.',
             saveError: 'Could not save file information.',
             success: 'Learning material uploaded successfully.',
+            nameMin: 'Name must be at least 3 characters.',
+            fileRequired: 'File is required.',
         }
     },
     exams: {
@@ -376,7 +378,7 @@ export const translations: Translations = {
         },
         submitDialog: {
             title: 'Submit Homework',
-            description: 'Upload your file for the assignment',
+            description: 'Upload your file for the assignment: {homeworkTitle}',
             file: 'Select your homework file',
             cancel: 'Cancel',
             submitButton: 'Submit & Finish',
@@ -425,6 +427,80 @@ export const translations: Translations = {
                 fetchError: 'Could not load attendance history.',
             }
         }
+    },
+    createQuestionForm: {
+      type: 'Question Type',
+      selectType: 'Select a question type',
+      essay: 'Essay',
+      mcq: 'Multiple Choice',
+      trueFalse: 'True / False',
+      questionText: 'Question Text',
+      questionPlaceholder: 'Enter the question...',
+      options: 'Options',
+      optionPlaceholder: 'Option {number}',
+      optional: '(optional)',
+      correctAnswer: 'Correct Answer',
+      true: 'True',
+      false: 'False',
+      saving: 'Saving...',
+      addQuestion: 'Add Question',
+      validation: {
+          empty: 'Question text cannot be empty.',
+          twoOptions: 'At least two options are required.',
+          mcqCorrectAnswer: 'You must select a correct answer.',
+          tfCorrectAnswer: 'You must select True or False as the correct answer.'
+      },
+      toast: {
+          successTitle: 'Success',
+          successDescription: 'Question added successfully.',
+          errorTitle: 'Error',
+          errorDescription: 'Could not save the question.',
+      }
+    },
+    takeExamForm: {
+      validation: {
+          required: 'This question requires an answer.',
+      },
+      toast: {
+          loadError: 'Could not load exam details. Please try again.',
+          submitSuccess: 'Your answers have been submitted.',
+          submitError: 'Could not submit your answers.',
+      },
+      alreadySubmitted: 'You have already completed this exam.',
+      noQuestions: 'This exam currently has no questions.',
+      questionLabel: 'Question {number}:',
+      submitting: 'Submitting...',
+      submit: 'Submit Exam',
+    },
+    createHomeworkForm: {
+      title: 'Title',
+      titlePlaceholder: 'e.g., Chapter 3 Essay',
+      description: 'Description',
+      descriptionPlaceholder: 'Describe the homework assignment...',
+      dueDate: 'Due Date',
+      pickDate: 'Pick a date',
+      creating: 'Creating...',
+      create: 'Create Homework',
+      validation: {
+          title: 'Title is required.',
+          dueDate: 'A due date is required.',
+      },
+      toast: {
+          success: 'Homework created successfully.',
+          error: 'Could not create homework.',
+      }
+    },
+    submitHomeworkForm: {
+      title: 'Submission File',
+      submitting: 'Submitting...',
+      submit: 'Submit Homework',
+      validation: {
+          file: 'A file is required.',
+      },
+      toast: {
+          success: 'Homework submitted successfully.',
+          error: 'Could not submit homework.',
+      }
     }
   },
   fa: {
@@ -594,8 +670,8 @@ export const translations: Translations = {
         title: 'نمای کلی ادمین',
         subtitle: 'تمام کاربران و دوره‌های پلتفرم را مدیریت کنید.',
         tabs: {
-            courses: 'دوره‌ها',
-            users: 'کاربران'
+            courses: 'دوره‌ها ({count})',
+            users: 'کاربران ({count})'
         },
         courses: {
             title: 'تمام دوره‌ها',
@@ -690,6 +766,8 @@ export const translations: Translations = {
             uploadError: 'امکان بارگذاری فایل وجود ندارد.',
             saveError: 'امکان ذخیره اطلاعات فایل وجود ندارد.',
             success: 'فایل آموزشی با موفقیت بارگذاری شد.',
+            nameMin: 'نام باید حداقل 3 کاراکتر باشد.',
+            fileRequired: 'انتخاب فایل الزامی است.',
         }
     },
     exams: {
@@ -817,36 +895,110 @@ export const translations: Translations = {
     },
     attendance: {
         instructor: {
-            title: 'Record Attendance',
-            pickDate: 'Pick a date',
-            studentName: 'Student Name',
-            status: 'Status',
-            selectStatus: 'Select status',
-            present: 'Present',
-            absent: 'Absent',
-            late: 'Late',
-            save: 'Save Attendance',
-            saving: 'Saving...',
-            noStudents: 'No students have enrolled in this course yet.',
+            title: 'ثبت حضور و غیاب',
+            pickDate: 'انتخاب تاریخ',
+            studentName: 'نام دانشجو',
+            status: 'وضعیت',
+            selectStatus: 'انتخاب وضعیت',
+            present: 'حاضر',
+            absent: 'غایب',
+            late: 'تاخیر',
+            save: 'ذخیره حضور و غیاب',
+            saving: 'در حال ذخیره...',
+            noStudents: 'هنوز هیچ دانشجویی در این دوره ثبت‌نام نکرده است.',
             toast: {
-                success: 'Attendance list saved successfully.',
-                error: 'An error occurred while saving.',
-                fetchError: 'Could not load the student list.',
+                success: 'لیست حضور و غیاب با موفقیت ذخیره شد.',
+                error: 'خطایی هنگام ذخیره‌سازی رخ داد.',
+                fetchError: 'امکان بارگیری لیست دانشجویان وجود ندارد.',
             }
         },
         student: {
-            title: 'My Attendance History',
-            total: 'Total Sessions',
-            present: 'Present',
-            absent: 'Absent',
-            late: 'Late',
-            sessionDate: 'Session Date',
-            status: 'Status',
-            empty: 'No attendance records have been created for you yet.',
+            title: 'تاریخچه حضور و غیاب من',
+            total: 'تعداد کل جلسات',
+            present: 'حاضر',
+            absent: 'غایب',
+            late: 'تاخیر',
+            sessionDate: 'تاریخ جلسه',
+            status: 'وضعیت',
+            empty: 'هنوز هیچ سابقه حضور و غیابی برای شما ثبت نشده است.',
             toast: {
-                fetchError: 'Could not load attendance history.',
+                fetchError: 'امکان بارگیری تاریخچه حضور و غیاب وجود ندارد.',
             }
         }
+    },
+    createQuestionForm: {
+      type: 'نوع سوال',
+      selectType: 'یک نوع سوال انتخاب کنید',
+      essay: 'تشریحی',
+      mcq: 'چهار گزینه‌ای',
+      trueFalse: 'صحیح / غلط',
+      questionText: 'متن سوال',
+      questionPlaceholder: 'سوال را اینجا وارد کنید...',
+      options: 'گزینه‌ها',
+      optionPlaceholder: 'گزینه {number}',
+      optional: '(اختیاری)',
+      correctAnswer: 'پاسخ صحیح',
+      true: 'صحیح',
+      false: 'غلط',
+      saving: 'در حال ذخیره...',
+      addQuestion: 'افزودن سوال',
+      validation: {
+          empty: 'متن سوال نمی‌تواند خالی باشد.',
+          twoOptions: 'حداقل دو گزینه لازم است.',
+          mcqCorrectAnswer: 'باید یک پاسخ صحیح انتخاب کنید.',
+          tfCorrectAnswer: 'باید صحیح یا غلط را به عنوان پاسخ صحیح انتخاب کنید.'
+      },
+      toast: {
+          successTitle: 'موفقیت',
+          successDescription: 'سوال با موفقیت اضافه شد.',
+          errorTitle: 'خطا',
+          errorDescription: 'امکان ذخیره سوال وجود نداشت.',
+      }
+    },
+    takeExamForm: {
+      validation: {
+          required: 'پاسخ به این سوال الزامی است.',
+      },
+      toast: {
+          loadError: 'خطا در بارگذاری جزئیات آزمون. لطفاً دوباره تلاش کنید.',
+          submitSuccess: 'پاسخ‌های شما با موفقیت ثبت شد.',
+          submitError: 'خطا در ثبت پاسخ‌ها.',
+      },
+      alreadySubmitted: 'شما قبلاً در این آزمون شرکت کرده‌اید.',
+      noQuestions: 'این آزمون در حال حاضر هیچ سوالی ندارد.',
+      questionLabel: 'سوال {number}:',
+      submitting: 'در حال ثبت...',
+      submit: 'ثبت آزمون',
+    },
+    createHomeworkForm: {
+      title: 'عنوان',
+      titlePlaceholder: 'مثلا: تمرین فصل ۳',
+      description: 'توضیحات',
+      descriptionPlaceholder: 'جزئیات تکلیف را شرح دهید...',
+      dueDate: 'مهلت ارسال',
+      pickDate: 'یک تاریخ انتخاب کنید',
+      creating: 'در حال ایجاد...',
+      create: 'ایجاد تکلیف',
+      validation: {
+          title: 'عنوان الزامی است.',
+          dueDate: 'مهلت ارسال الزامی است.',
+      },
+      toast: {
+          success: 'تکلیف با موفقیت ایجاد شد.',
+          error: 'ایجاد تکلیف با خطا مواجه شد.',
+      }
+    },
+    submitHomeworkForm: {
+      title: 'فایل ارسالی',
+      submitting: 'در حال ارسال...',
+      submit: 'ارسال تکلیف',
+      validation: {
+          file: 'ارسال فایل الزامی است.',
+      },
+      toast: {
+          success: 'تکلیف با موفقیت ارسال شد.',
+          error: 'ارسال تکلیف با خطا مواجه شد.',
+      }
     }
   },
 };

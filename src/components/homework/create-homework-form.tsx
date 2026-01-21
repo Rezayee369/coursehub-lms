@@ -15,11 +15,12 @@ import { CalendarIcon } from 'lucide-react';
 import { Calendar } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
+import { useTranslation } from '@/providers/language-provider';
 
-const formSchema = z.object({
-  title: z.string().min(1, { message: 'Title is required.' }),
+const formSchemaFactory = (t: (key: any) => string) => z.object({
+  title: z.string().min(1, { message: t('createHomeworkForm.validation.title') }),
   description: z.string().optional(),
-  dueDate: z.date({ required_error: 'A due date is required.' }),
+  dueDate: z.date({ required_error: t('createHomeworkForm.validation.dueDate') }),
 });
 
 interface CreateHomeworkFormProps {
@@ -30,7 +31,10 @@ interface CreateHomeworkFormProps {
 
 export default function CreateHomeworkForm({ courseId, instructorId, onHomeworkCreated }: CreateHomeworkFormProps) {
   const { toast } = useToast();
+  const { t } = useTranslation();
   const [isLoading, setIsLoading] = useState(false);
+
+  const formSchema = formSchemaFactory(t);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -47,14 +51,14 @@ export default function CreateHomeworkForm({ courseId, instructorId, onHomeworkC
         description: values.description || '',
         dueDate: values.dueDate,
       });
-      toast({ title: 'Success', description: 'Homework created successfully.' });
+      toast({ title: t('toast.success'), description: t('createHomeworkForm.toast.success') });
       form.reset();
       onHomeworkCreated();
     } catch (error) {
       toast({
         variant: 'destructive',
-        title: 'Error',
-        description: error instanceof Error ? error.message : 'Could not create homework.',
+        title: t('toast.error'),
+        description: error instanceof Error ? error.message : t('createHomeworkForm.toast.error'),
       });
     } finally {
       setIsLoading(false);
@@ -69,9 +73,9 @@ export default function CreateHomeworkForm({ courseId, instructorId, onHomeworkC
           name="title"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Title</FormLabel>
+              <FormLabel>{t('createHomeworkForm.title')}</FormLabel>
               <FormControl>
-                <Input placeholder="e.g., Chapter 3 Essay" {...field} disabled={isLoading} />
+                <Input placeholder={t('createHomeworkForm.titlePlaceholder')} {...field} disabled={isLoading} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -82,9 +86,9 @@ export default function CreateHomeworkForm({ courseId, instructorId, onHomeworkC
           name="description"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Description</FormLabel>
+              <FormLabel>{t('createHomeworkForm.description')}</FormLabel>
               <FormControl>
-                <Textarea placeholder="Describe the homework assignment..." {...field} disabled={isLoading} />
+                <Textarea placeholder={t('createHomeworkForm.descriptionPlaceholder')} {...field} disabled={isLoading} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -95,7 +99,7 @@ export default function CreateHomeworkForm({ courseId, instructorId, onHomeworkC
           name="dueDate"
           render={({ field }) => (
             <FormItem className="flex flex-col">
-              <FormLabel>Due Date</FormLabel>
+              <FormLabel>{t('createHomeworkForm.dueDate')}</FormLabel>
               <Popover>
                 <PopoverTrigger asChild>
                   <FormControl>
@@ -104,7 +108,7 @@ export default function CreateHomeworkForm({ courseId, instructorId, onHomeworkC
                       className={cn('w-full pl-3 text-left font-normal', !field.value && 'text-muted-foreground')}
                       disabled={isLoading}
                     >
-                      {field.value ? format(field.value, 'PPP') : <span>Pick a date</span>}
+                      {field.value ? format(field.value, 'PPP') : <span>{t('createHomeworkForm.pickDate')}</span>}
                       <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
                     </Button>
                   </FormControl>
@@ -123,7 +127,7 @@ export default function CreateHomeworkForm({ courseId, instructorId, onHomeworkC
             </FormItem>
           )}
         />
-        <Button type="submit" disabled={isLoading}>{isLoading ? 'Creating...' : 'Create Homework'}</Button>
+        <Button type="submit" disabled={isLoading}>{isLoading ? t('createHomeworkForm.creating') : t('createHomeworkForm.create')}</Button>
       </form>
     </Form>
   );

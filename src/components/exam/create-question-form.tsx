@@ -12,10 +12,11 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { useTranslation } from '@/providers/language-provider';
 
-const formSchema = z.object({
+const formSchemaFactory = (t: (key: any, vars?: any) => string) => z.object({
   type: z.enum(['essay', 'mcq', 'true_false']),
-  question: z.string().min(1, 'Question text cannot be empty.'),
+  question: z.string().min(1, t('createQuestionForm.validation.empty')),
   option1: z.string().optional(),
   option2: z.string().optional(),
   option3: z.string().optional(),
@@ -25,14 +26,14 @@ const formSchema = z.object({
 }).superRefine((data, ctx) => {
   if (data.type === 'mcq') {
     if (!data.option1?.trim() || !data.option2?.trim()) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'At least two options are required.', path: ['option1'] });
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: t('createQuestionForm.validation.twoOptions'), path: ['option1'] });
     }
     if (!data.mcqCorrectAnswer) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'You must select a correct answer.', path: ['mcqCorrectAnswer'] });
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: t('createQuestionForm.validation.mcqCorrectAnswer'), path: ['mcqCorrectAnswer'] });
     }
   }
   if (data.type === 'true_false' && data.tfCorrectAnswer === undefined) {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'You must select True or False as the correct answer.', path: ['tfCorrectAnswer'] });
+    ctx.addIssue({ code: z.ZodIssueCode.custom, message: t('createQuestionForm.validation.tfCorrectAnswer'), path: ['tfCorrectAnswer'] });
   }
 });
 
@@ -44,7 +45,10 @@ interface CreateQuestionFormProps {
 
 export default function CreateQuestionForm({ courseId, examId, onQuestionCreated }: CreateQuestionFormProps) {
   const { toast } = useToast();
+  const { t } = useTranslation();
   const [isLoading, setIsLoading] = useState(false);
+
+  const formSchema = formSchemaFactory(t);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -84,14 +88,14 @@ export default function CreateQuestionForm({ courseId, examId, onQuestionCreated
       }
 
       await createQuestion(payload as QuestionInput);
-      toast({ title: 'Success', description: 'Question added successfully.' });
+      toast({ title: t('createQuestionForm.toast.successTitle'), description: t('createQuestionForm.toast.successDescription') });
       form.reset({ type: 'essay', question: '', option1: '', option2: '', option3: '', option4: '' });
       onQuestionCreated();
     } catch (error) {
       toast({
         variant: 'destructive',
-        title: 'Error',
-        description: error instanceof Error ? error.message : 'Could not save the question.',
+        title: t('createQuestionForm.toast.errorTitle'),
+        description: error instanceof Error ? error.message : t('createQuestionForm.toast.errorDescription'),
       });
     } finally {
       setIsLoading(false);
@@ -110,15 +114,15 @@ export default function CreateQuestionForm({ courseId, examId, onQuestionCreated
           name="type"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Question Type</FormLabel>
+              <FormLabel>{t('createQuestionForm.type')}</FormLabel>
               <Select onValueChange={field.onChange} defaultValue={field.value} disabled={isLoading}>
                 <FormControl>
-                  <SelectTrigger><SelectValue placeholder="Select a question type" /></SelectTrigger>
+                  <SelectTrigger><SelectValue placeholder={t('createQuestionForm.selectType')} /></SelectTrigger>
                 </FormControl>
                 <SelectContent>
-                  <SelectItem value="essay">Essay (تشریحی)</SelectItem>
-                  <SelectItem value="mcq">Multiple Choice (چهار گزینه‌ای)</SelectItem>
-                  <SelectItem value="true_false">True / False (صحیح / غلط)</SelectItem>
+                  <SelectItem value="essay">{t('createQuestionForm.essay')}</SelectItem>
+                  <SelectItem value="mcq">{t('createQuestionForm.mcq')}</SelectItem>
+                  <SelectItem value="true_false">{t('createQuestionForm.trueFalse')}</SelectItem>
                 </SelectContent>
               </Select>
               <FormMessage />
@@ -130,25 +134,25 @@ export default function CreateQuestionForm({ courseId, examId, onQuestionCreated
           name="question"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Question Text</FormLabel>
-              <FormControl><Textarea placeholder="Enter the question..." {...field} disabled={isLoading} /></FormControl>
+              <FormLabel>{t('createQuestionForm.questionText')}</FormLabel>
+              <FormControl><Textarea placeholder={t('createQuestionForm.questionPlaceholder')} {...field} disabled={isLoading} /></FormControl>
               <FormMessage />
             </FormItem>
           )}
         />
         {questionType === 'mcq' && (
           <div className="space-y-4">
-            <FormLabel>Options</FormLabel>
-            <FormField control={form.control} name="option1" render={({ field }) => (<FormItem><FormControl><Input placeholder="Option 1" {...field} disabled={isLoading} /></FormControl><FormMessage /></FormItem>)} />
-            <FormField control={form.control} name="option2" render={({ field }) => (<FormItem><FormControl><Input placeholder="Option 2" {...field} disabled={isLoading} /></FormControl><FormMessage /></FormItem>)} />
-            <FormField control={form.control} name="option3" render={({ field }) => (<FormItem><FormControl><Input placeholder="Option 3 (optional)" {...field} disabled={isLoading} /></FormControl><FormMessage /></FormItem>)} />
-            <FormField control={form.control} name="option4" render={({ field }) => (<FormItem><FormControl><Input placeholder="Option 4 (optional)" {...field} disabled={isLoading} /></FormControl><FormMessage /></FormItem>)} />
+            <FormLabel>{t('createQuestionForm.options')}</FormLabel>
+            <FormField control={form.control} name="option1" render={({ field }) => (<FormItem><FormControl><Input placeholder={t('createQuestionForm.optionPlaceholder', { number: '1' })} {...field} disabled={isLoading} /></FormControl><FormMessage /></FormItem>)} />
+            <FormField control={form.control} name="option2" render={({ field }) => (<FormItem><FormControl><Input placeholder={t('createQuestionForm.optionPlaceholder', { number: '2' })} {...field} disabled={isLoading} /></FormControl><FormMessage /></FormItem>)} />
+            <FormField control={form.control} name="option3" render={({ field }) => (<FormItem><FormControl><Input placeholder={`${t('createQuestionForm.optionPlaceholder', { number: '3' })} ${t('createQuestionForm.optional')}`} {...field} disabled={isLoading} /></FormControl><FormMessage /></FormItem>)} />
+            <FormField control={form.control} name="option4" render={({ field }) => (<FormItem><FormControl><Input placeholder={`${t('createQuestionForm.optionPlaceholder', { number: '4' })} ${t('createQuestionForm.optional')}`} {...field} disabled={isLoading} /></FormControl><FormMessage /></FormItem>)} />
             <FormField
               control={form.control}
               name="mcqCorrectAnswer"
               render={({ field }) => (
                 <FormItem className="pt-2">
-                  <FormLabel>Correct Answer</FormLabel>
+                  <FormLabel>{t('createQuestionForm.correctAnswer')}</FormLabel>
                   <FormControl>
                     <RadioGroup onValueChange={field.onChange} value={field.value} className="space-y-1">
                       {watchedOptions.map((opt, i) => (
@@ -170,16 +174,16 @@ export default function CreateQuestionForm({ courseId, examId, onQuestionCreated
             name="tfCorrectAnswer"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Correct Answer</FormLabel>
+                <FormLabel>{t('createQuestionForm.correctAnswer')}</FormLabel>
                 <FormControl>
                   <RadioGroup onValueChange={field.onChange} value={field.value} className="flex items-center gap-4">
                     <FormItem className="flex items-center space-x-3 space-y-0">
                       <FormControl><RadioGroupItem value="true" /></FormControl>
-                      <FormLabel className="font-normal">True</FormLabel>
+                      <FormLabel className="font-normal">{t('createQuestionForm.true')}</FormLabel>
                     </FormItem>
                     <FormItem className="flex items-center space-x-3 space-y-0">
                       <FormControl><RadioGroupItem value="false" /></FormControl>
-                      <FormLabel className="font-normal">False</FormLabel>
+                      <FormLabel className="font-normal">{t('createQuestionForm.false')}</FormLabel>
                     </FormItem>
                   </RadioGroup>
                 </FormControl>
@@ -187,7 +191,7 @@ export default function CreateQuestionForm({ courseId, examId, onQuestionCreated
               </FormItem>
             )} />
         )}
-        <Button type="submit" disabled={isLoading}>{isLoading ? 'Saving...' : 'Add Question'}</Button>
+        <Button type="submit" disabled={isLoading}>{isLoading ? t('createQuestionForm.saving') : t('createQuestionForm.addQuestion')}</Button>
       </form>
     </Form>
   );

@@ -13,6 +13,7 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Skeleton } from '@/components/ui/skeleton';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useTranslation } from '@/providers/language-provider';
 
 interface Question {
   id: string;
@@ -27,11 +28,11 @@ interface TakeExamFormProps {
   studentId: string;
 }
 
-const generateSchema = (questions: Question[]) => {
+const generateSchema = (questions: Question[], t: (key: any) => string) => {
   const schemaObject: { [key: string]: z.ZodType<any, any> } = {};
   questions.forEach(q => {
-    schemaObject[q.id] = z.union([z.string(), z.boolean()]).refine(val => val !== undefined && val !== '', {
-      message: 'This question requires an answer.',
+    schemaObject[q.id] = z.union([z.string(), z.boolean()]).refine(val => val !== undefined && val !== null && val !== '', {
+      message: t('takeExamForm.validation.required'),
     });
   });
   return z.object(schemaObject);
@@ -39,12 +40,13 @@ const generateSchema = (questions: Question[]) => {
 
 export default function TakeExamForm({ courseId, examId, studentId }: TakeExamFormProps) {
   const { toast } = useToast();
+  const { t } = useTranslation();
   const [questions, setQuestions] = useState<Question[]>([]);
   const [loading, setLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [alreadySubmitted, setAlreadySubmitted] = useState(false);
 
-  const formSchema = useMemo(() => generateSchema(questions), [questions]);
+  const formSchema = useMemo(() => generateSchema(questions, t), [questions, t]);
   
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -66,7 +68,7 @@ export default function TakeExamForm({ courseId, examId, studentId }: TakeExamFo
         const fetchedQuestions = questionsSnap.docs.map(doc => ({ id: doc.id, ...doc.data() } as Question));
         setQuestions(fetchedQuestions);
       } catch (error) {
-        toast({ variant: 'destructive', title: 'Error', description: 'Could not load exam details. Please try again.' });
+        toast({ variant: 'destructive', title: t('toast.error'), description: t('takeExamForm.toast.loadError') });
       } finally {
         setLoading(false);
       }
@@ -74,7 +76,7 @@ export default function TakeExamForm({ courseId, examId, studentId }: TakeExamFo
     if (courseId && examId && studentId) {
       fetchData();
     }
-  }, [courseId, examId, studentId, toast]);
+  }, [courseId, examId, studentId, toast, t]);
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsSubmitting(true);
@@ -88,13 +90,13 @@ export default function TakeExamForm({ courseId, examId, studentId }: TakeExamFo
       });
 
       await submitExam({ courseId, examId, studentId, answers });
-      toast({ title: 'Success', description: 'Your answers have been submitted.' });
+      toast({ title: t('toast.success'), description: t('takeExamForm.toast.submitSuccess') });
       setAlreadySubmitted(true);
     } catch (error) {
        toast({
         variant: 'destructive',
-        title: 'Error',
-        description: error instanceof Error ? error.message : 'Could not submit your answers.',
+        title: t('toast.error'),
+        description: error instanceof Error ? error.message : t('takeExamForm.toast.submitError'),
       });
     } finally {
       setIsSubmitting(false);
@@ -112,13 +114,13 @@ export default function TakeExamForm({ courseId, examId, studentId }: TakeExamFo
   if (alreadySubmitted) {
     return (
       <div className="flex items-center justify-center p-8 border rounded-lg bg-card text-card-foreground">
-        <h3 className="text-xl font-semibold">You have already completed this exam.</h3>
+        <h3 className="text-xl font-semibold">{t('takeExamForm.alreadySubmitted')}</h3>
       </div>
     );
   }
   
   if (questions.length === 0) {
-      return <p className="text-center text-muted-foreground">This exam currently has no questions.</p>;
+      return <p className="text-center text-muted-foreground">{t('takeExamForm.noQuestions')}</p>;
   }
 
   return (
@@ -131,7 +133,7 @@ export default function TakeExamForm({ courseId, examId, studentId }: TakeExamFo
             name={q.id}
             render={({ field }) => (
               <FormItem className="p-6 border rounded-lg bg-card">
-                <FormLabel className="text-lg font-semibold">{`Question ${index + 1}: ${q.question}`}</FormLabel>
+                <FormLabel className="text-lg font-semibold">{t('takeExamForm.questionLabel', { number: index + 1 })} {q.question}</FormLabel>
                 <FormControl className="pt-4">
                   {q.type === 'essay' ? (
                     <Textarea {...field} value={field.value ?? ''} disabled={isSubmitting}/>
@@ -145,14 +147,14 @@ export default function TakeExamForm({ courseId, examId, studentId }: TakeExamFo
                       ))}
                     </RadioGroup>
                   ) : q.type === 'true_false' ? (
-                    <RadioGroup onValueChange={field.onChange} value={field.value} disabled={isSubmitting} className="flex gap-4">
+                    <RadioGroup onValueChange={field.onChange} value={field.value?.toString()} disabled={isSubmitting} className="flex gap-4">
                        <FormItem className="flex items-center space-x-3 space-y-0">
                           <FormControl><RadioGroupItem value="true" /></FormControl>
-                          <FormLabel className="font-normal">True</FormLabel>
+                          <FormLabel className="font-normal">{t('createQuestionForm.true')}</FormLabel>
                         </FormItem>
                         <FormItem className="flex items-center space-x-3 space-y-0">
                           <FormControl><RadioGroupItem value="false" /></FormControl>
-                          <FormLabel className="font-normal">False</FormLabel>
+                          <FormLabel className="font-normal">{t('createQuestionForm.false')}</FormLabel>
                         </FormItem>
                     </RadioGroup>
                   ) : null}
@@ -163,7 +165,7 @@ export default function TakeExamForm({ courseId, examId, studentId }: TakeExamFo
           />
         ))}
         <Button type="submit" size="lg" disabled={isSubmitting || loading}>
-          {isSubmitting ? 'Submitting...' : 'Submit Exam'}
+          {isSubmitting ? t('takeExamForm.submitting') : t('takeExamForm.submit')}
         </Button>
       </form>
     </Form>

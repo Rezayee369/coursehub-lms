@@ -9,9 +9,10 @@ import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
+import { useTranslation } from '@/providers/language-provider';
 
-const formSchema = z.object({
-  file: z.instanceof(File).refine((file) => file.size > 0, 'A file is required.'),
+const formSchemaFactory = (t: (key: any) => string) => z.object({
+  file: z.instanceof(File).refine((file) => file.size > 0, t('submitHomeworkForm.validation.file')),
 });
 
 interface SubmitHomeworkFormProps {
@@ -23,7 +24,10 @@ interface SubmitHomeworkFormProps {
 
 export default function SubmitHomeworkForm({ courseId, homeworkId, studentId, onHomeworkSubmitted }: SubmitHomeworkFormProps) {
   const { toast } = useToast();
+  const { t } = useTranslation();
   const [isLoading, setIsLoading] = useState(false);
+
+  const formSchema = formSchemaFactory(t);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -45,14 +49,14 @@ export default function SubmitHomeworkForm({ courseId, homeworkId, studentId, on
 
     try {
       await submitHomework(formData);
-      toast({ title: 'Success', description: 'Homework submitted successfully.' });
+      toast({ title: t('toast.success'), description: t('submitHomeworkForm.toast.success') });
       onHomeworkSubmitted();
       form.reset();
     } catch (error) {
       toast({
         variant: 'destructive',
-        title: 'Error',
-        description: error instanceof Error ? error.message : 'Could not submit homework.',
+        title: t('toast.error'),
+        description: error instanceof Error ? error.message : t('submitHomeworkForm.toast.error'),
       });
     } finally {
       setIsLoading(false);
@@ -67,7 +71,7 @@ export default function SubmitHomeworkForm({ courseId, homeworkId, studentId, on
           name="file"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Submission File</FormLabel>
+              <FormLabel>{t('submitHomeworkForm.title')}</FormLabel>
               <FormControl>
                 <Input type="file" onChange={(e) => handleFileChange(e, field)} disabled={isLoading} />
               </FormControl>
@@ -76,7 +80,7 @@ export default function SubmitHomeworkForm({ courseId, homeworkId, studentId, on
           )}
         />
         <Button type="submit" disabled={isLoading}>
-          {isLoading ? 'Submitting...' : 'Submit Homework'}
+          {isLoading ? t('submitHomeworkForm.submitting') : t('submitHomeworkForm.submit')}
         </Button>
       </form>
     </Form>
