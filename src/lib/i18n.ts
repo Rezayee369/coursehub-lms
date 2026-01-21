@@ -328,6 +328,16 @@ export const translations: Translations = {
             title: 'Exam Result',
             description: 'You answered {score} out of {total} questions correctly.',
             backToCourse: 'Back to Course',
+            reviewTitle: 'Review Your Answers',
+            yourAnswer: 'Your Answer',
+            correctAnswer: 'Correct Answer',
+            explainButton: 'Explain Correct Answer',
+            explainingButton: 'Explaining...',
+            explanationError: 'Could not generate an explanation.',
+            correct: 'Correct',
+            incorrect: 'Incorrect',
+            notAnswered: 'Not Answered',
+            explanationTitle: 'Explanation'
         },
         toast: {
             fetchError: 'Exam not found.',
@@ -857,6 +867,16 @@ export const translations: Translations = {
             title: 'نتیجه آزمون',
             description: 'شما به {score} سوال از {total} سوال پاسخ صحیح دادید.',
             backToCourse: 'بازگشت به دوره',
+            reviewTitle: 'مرور پاسخ‌ها',
+            yourAnswer: 'پاسخ شما',
+            correctAnswer: 'پاسخ صحیح',
+            explainButton: 'توضیح پاسخ صحیح',
+            explainingButton: 'در حال توضیح...',
+            explanationError: 'دریافت توضیح با خطا مواجه شد.',
+            correct: 'صحیح',
+            incorrect: 'غلط',
+            notAnswered: 'پاسخ داده نشده',
+            explanationTitle: 'توضیح'
         },
         toast: {
             fetchError: 'آزمون یافت نشد.',

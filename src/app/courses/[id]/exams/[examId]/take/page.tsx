@@ -5,11 +5,11 @@ import { useRouter, useParams } from 'next/navigation';
 import { doc, getDoc, addDoc, collection, serverTimestamp, updateDoc, query, where, getDocs } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { useAuth } from '@/hooks/use-auth';
-import type { Exam, UserProfile } from '@/lib/types';
+import type { Exam, UserProfile, ExamQuestion } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
-import { ArrowLeft, Clock } from 'lucide-react';
+import { ArrowLeft, Clock, Sparkles } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
@@ -24,13 +24,18 @@ import {
 } from "@/components/ui/alert-dialog";
 import { useTranslation } from '@/providers/language-provider';
 import { Card, CardContent } from '@/components/ui/card';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { Badge } from '@/components/ui/badge';
+import { Separator } from '@/components/ui/separator';
+import { explainAnswerCorrectness } from '@/ai/flows/explain-answer-correctness';
 
 export default function TakeExamPage() {
   const router = useRouter();
   const params = useParams();
   const { user } = useAuth();
   const { toast } = useToast();
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
 
   const courseId = params.id as string;
   const examId = params.examId as string;
@@ -41,6 +46,9 @@ export default function TakeExamPage() {
   const [showResultDialog, setShowResultDialog] = useState(false);
   const [finalScore, setFinalScore] = useState(0);
   const [timeLeft, setTimeLeft] = useState<number | null>(null);
+  const [userAnswers, setUserAnswers] = useState<any | null>(null);
+  const [explanations, setExplanations] = useState<Record<string, string>>({});
+  const [explainingQuestionId, setExplainingQuestionId] = useState<string | null>(null);
 
   const form = useForm();
   const formRef = useRef<HTMLFormElement>(null);
@@ -125,8 +133,8 @@ export default function TakeExamPage() {
     const totalQuestions = exam.questions?.length || 0;
 
     if (totalQuestions > 0) {
-        exam.questions?.forEach((q, index) => {
-            const selectedAnswer = parseInt(data[`question_${index}`], 10);
+        exam.questions?.forEach((q) => {
+            const selectedAnswer = parseInt(data[q.id], 10);
             if (selectedAnswer === q.correctAnswerIndex) {
                 score++;
             }
@@ -143,7 +151,6 @@ export default function TakeExamPage() {
             submittedAt: serverTimestamp(),
         });
 
-        // Gamification check
         if (totalQuestions > 0) {
             const scorePercentage = (score / totalQuestions) * 100;
             if (scorePercentage >= 90) {
@@ -168,6 +175,7 @@ export default function TakeExamPage() {
             }
         }
 
+        setUserAnswers(data);
         setFinalScore(score);
         setShowResultDialog(true);
     } catch (error) {
@@ -176,6 +184,25 @@ export default function TakeExamPage() {
         setIsLoading(false);
     }
   }
+
+  const handleExplain = async (question: ExamQuestion) => {
+    const questionId = question.id;
+    if (!questionId || explanations[questionId]) return;
+
+    setExplainingQuestionId(questionId);
+    try {
+      const result = await explainAnswerCorrectness({
+        question: question.text,
+        correctAnswer: question.options[question.correctAnswerIndex],
+        language: language.toUpperCase() as 'EN' | 'FA',
+      });
+      setExplanations(prev => ({ ...prev, [questionId]: result.explanation }));
+    } catch (error) {
+      toast({ variant: 'destructive', title: t('toast.error'), description: t('takeExamPage.resultDialog.explanationError') });
+    } finally {
+      setExplainingQuestionId(null);
+    }
+  };
   
   if (loading) {
     return (
@@ -221,9 +248,9 @@ export default function TakeExamPage() {
                 {totalQuestions > 0 ? (
                     exam.questions?.map((q, index) => (
                         <FormField
-                            key={q.id || index}
+                            key={q.id}
                             control={form.control}
-                            name={`question_${index}`}
+                            name={q.id}
                             rules={{ required: t('takeExamPage.validation.required') }}
                             render={({ field }) => (
                                 <FormItem className="space-y-4 p-6 border rounded-lg">
@@ -265,18 +292,68 @@ export default function TakeExamPage() {
         </Form>
         
         <AlertDialog open={showResultDialog} onOpenChange={setShowResultDialog}>
-            <AlertDialogContent>
-            <AlertDialogHeader>
-                <AlertDialogTitle>{t('takeExamPage.resultDialog.title')}</AlertDialogTitle>
-                <AlertDialogDescription>
-                {t('takeExamPage.resultDialog.description', { score: finalScore, total: totalQuestions })}
-                </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-                <AlertDialogAction onClick={() => router.push(`/courses/${courseId}`)}>
-                    {t('takeExamPage.resultDialog.backToCourse')}
-                </AlertDialogAction>
-            </AlertDialogFooter>
+            <AlertDialogContent className="max-w-3xl">
+                <AlertDialogHeader>
+                    <AlertDialogTitle>{t('takeExamPage.resultDialog.title')}</AlertDialogTitle>
+                    <AlertDialogDescription>
+                    {t('takeExamPage.resultDialog.description', { score: finalScore, total: totalQuestions })}
+                    </AlertDialogDescription>
+                </AlertDialogHeader>
+
+                <h3 className="text-lg font-semibold mt-4">{t('takeExamPage.resultDialog.reviewTitle')}</h3>
+                <ScrollArea className="h-[400px] w-full rounded-md border p-4">
+                    <Accordion type="single" collapsible className="w-full">
+                        {exam.questions?.map((q, index) => {
+                            const userAnswerIndex = userAnswers ? parseInt(userAnswers[q.id], 10) : -1;
+                            const isCorrect = userAnswerIndex === q.correctAnswerIndex;
+                            const questionId = q.id;
+
+                            return (
+                                <AccordionItem value={questionId} key={questionId}>
+                                    <AccordionTrigger>
+                                        <div className="flex items-center justify-between w-full pr-4">
+                                            <span className="text-left">{index + 1}. {q.text}</span>
+                                            <Badge variant={isCorrect ? 'default' : 'destructive'}>
+                                                {isCorrect ? t('takeExamPage.resultDialog.correct') : t('takeExamPage.resultDialog.incorrect')}
+                                            </Badge>
+                                        </div>
+                                    </AccordionTrigger>
+                                    <AccordionContent className="space-y-4">
+                                        <p><Badge variant="secondary">{t('takeExamPage.resultDialog.yourAnswer')}</Badge> {userAnswerIndex >= 0 ? q.options[userAnswerIndex] : t('takeExamPage.resultDialog.notAnswered')}</p>
+                                        <p><Badge variant="secondary">{t('takeExamPage.resultDialog.correctAnswer')}</Badge> {q.options[q.correctAnswerIndex]}</p>
+
+                                        <Separator />
+
+                                        {explanations[questionId] ? (
+                                            <div className="space-y-2 text-sm p-3 bg-muted rounded-md">
+                                                <p className="font-semibold text-primary">{t('takeExamPage.resultDialog.explanationTitle')}</p>
+                                                <p>{explanations[questionId]}</p>
+                                            </div>
+                                        ) : (
+                                            <Button
+                                                size="sm"
+                                                variant="outline"
+                                                onClick={() => handleExplain(q)}
+                                                disabled={explainingQuestionId === questionId}
+                                            >
+                                                <Sparkles className="ml-2 h-4 w-4" />
+                                                {explainingQuestionId === questionId
+                                                    ? t('takeExamPage.resultDialog.explainingButton')
+                                                    : t('takeExamPage.resultDialog.explainButton')}
+                                            </Button>
+                                        )}
+                                    </AccordionContent>
+                                </AccordionItem>
+                            )
+                        })}
+                    </Accordion>
+                </ScrollArea>
+
+                <AlertDialogFooter>
+                    <AlertDialogAction onClick={() => router.push(`/courses/${courseId}`)}>
+                        {t('takeExamPage.resultDialog.backToCourse')}
+                    </AlertDialogAction>
+                </AlertDialogFooter>
             </AlertDialogContent>
         </AlertDialog>
     </div>
